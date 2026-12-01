@@ -13,7 +13,10 @@ work. Nothing listens beyond this computer.
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
+import re
+import textwrap
 import queue
 import sys
 import threading
@@ -28,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from demo import attacks  # noqa: E402
 from demo.launcher import ROLES, Show, find_bundle, parse_args as launcher_args  # noqa: E402
 
 PAGE = Path(__file__).resolve().parent / "web" / "index.html"
@@ -46,6 +50,10 @@ class WebShow(Show):
         self.events_lock = threading.Lock()
         self.started_wall = time.time()
         self.stopping = threading.Event()
+        self._dec_cond = threading.Condition()
+        self._dec: dict | None = None
+        self._dec_seq = 0
+        self.lab_lock = threading.Lock()
 
     # -- events ---------------------------------------------------------------
     def broadcast(self, data: dict) -> None:
@@ -63,7 +71,61 @@ class WebShow(Show):
             client.put(data)
 
     def on_event(self, role, data: dict) -> None:
+        if role.name == "server" and data.get("kind") == "decision":
+            with self._dec_cond:
+                self._dec = data
+                self._dec_seq += 1
+                self._dec_cond.notify_all()
         self.broadcast({**data, "role": role.name})
+
+    # -- attack lab -----------------------------------------------------------
+    def decision_seq(self) -> int:
+        with self._dec_cond:
+            return self._dec_seq
+
+    def wait_decision(self, after: int, timeout: float) -> dict | None:
+        with self._dec_cond:
+            self._dec_cond.wait_for(lambda: self._dec_seq > after, timeout)
+            return self._dec if self._dec_seq > after else None
+
+    def lab_context(self) -> attacks.Context:
+        b = self.bundle
+        return attacks.Context(broker=self.host, port=self.port, uid=b.uid, helper=b.helper,
+                               device_sram=b.response, attacker_sram=b.other_chip,
+                               registry=b.key_registry)
+
+    def run_lab(self, aid: str, key_hex: str | None = None) -> bool:
+        """Start one attack in the background. False if another is still running."""
+        if not self.lab_lock.acquire(blocking=False):
+            return False
+
+        def emit(text: str) -> None:
+            self.broadcast({"kind": "lab", "phase": "step", "id": aid, "text": text})
+
+        def work() -> None:
+            net = None
+            try:
+                self.broadcast({"kind": "lab", "phase": "start", "id": aid})
+                net = attacks.Net(self.lab_context(), emit,
+                                  boot_device=lambda: self.command("device", ""),
+                                  decision_seq=self.decision_seq, wait_decision=self.wait_decision)
+                if aid == "mykey":
+                    result = attacks.try_key(net, key_hex or "")
+                else:
+                    result = attacks.ATTACKS[aid]["fn"](net)
+            except ValueError as exc:
+                result = {"ok": False, "conclusion": str(exc), "error": True}
+            except (attacks.AttackError, OSError) as exc:
+                result = {"ok": False, "conclusion": f"展示環境出了問題：{exc}，請按重新開始",
+                          "error": True}
+            finally:
+                if net is not None:
+                    net.close()
+                self.lab_lock.release()
+            self.broadcast({"kind": "lab", "phase": "done", "id": aid, **result})
+
+        threading.Thread(target=work, daemon=True).start()
+        return True
 
     def state(self) -> dict:
         with self.lock:
@@ -158,6 +220,27 @@ def make_handler(show: WebShow, server_ref: dict):
                 self._send(200, page, "text/html; charset=utf-8")
             elif url.path == "/events":
                 self._events()
+            elif url.path == "/api/lab/list":
+                self._json(attacks.public_list())
+            elif url.path == "/api/lab/code":
+                aid = parse_qs(url.query).get("id", [""])[0]
+                spec = attacks.ATTACKS.get(aid)
+                fn = attacks.try_key if aid == "mykey" else (spec["fn"] if spec else None)
+                if fn is None:
+                    self._json({"error": "unknown attack"}, 404)
+                    return
+                lines, start = inspect.getsourcelines(fn)
+                segments = [{"title": "攻擊流程", "line": start, "code": "".join(lines)}]
+                # then the toolkit methods this attack calls, in the order it calls them
+                used = []
+                for name in re.findall(r"net\.(\w+)\(", "".join(lines)):
+                    if name not in used and callable(getattr(attacks.Net, name, None)):
+                        used.append(name)
+                for name in used:
+                    m_lines, m_start = inspect.getsourcelines(getattr(attacks.Net, name))
+                    segments.append({"title": f"它呼叫的工具 Net.{name}()", "line": m_start,
+                                     "code": textwrap.dedent("".join(m_lines))})
+                self._json({"file": "demo/attacks.py", "segments": segments})
             elif url.path == "/api/raw":
                 role = parse_qs(url.query).get("role", [""])[0]
                 if role not in ROLES:
@@ -229,6 +312,19 @@ def make_handler(show: WebShow, server_ref: dict):
                     return
                 value = str(body.get("value", "")).replace("\n", " ")[:200]
                 show.craft(field, value)
+            elif path == "/api/lab/run":
+                aid = str(body.get("id", ""))
+                if aid not in attacks.ATTACKS:
+                    self._json({"error": "unknown attack"}, 400)
+                    return
+                if not show.run_lab(aid):
+                    self._json({"error": "busy"}, 409)
+                    return
+            elif path == "/api/lab/key":
+                key_hex = str(body.get("key", "")).strip().lower().replace(" ", "")
+                if not show.run_lab("mykey", key_hex):
+                    self._json({"error": "busy"}, 409)
+                    return
             elif path == "/api/quit":
                 self._json({"ok": True})
                 threading.Thread(target=server_ref["shutdown"], daemon=True).start()

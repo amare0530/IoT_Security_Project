@@ -118,6 +118,50 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 .modal pre{margin:0;flex:1;overflow:auto;padding:1rem;background:#0f1216;color:#d5dde6;font:13px/1.45 var(--mono);border-radius:0 0 .8rem .8rem;white-space:pre}
 .ended{position:fixed;inset:0;background:rgba(238,241,245,.96);display:none;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;z-index:6;text-align:center}
 .ended.show{display:flex}
+/* tabs */
+.tabs{display:flex;gap:.25rem;padding:0 1.2rem;background:#fff;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:.6rem 1rem;font-size:1rem;font-weight:700;color:var(--muted)}
+.tabs button.on{color:var(--blue);border-bottom-color:var(--blue)}
+.view[hidden]{display:none!important}
+/* attack lab */
+.lab{display:grid;grid-template-columns:minmax(16rem,22rem) minmax(0,1fr);gap:1rem;padding:.9rem 1.2rem;height:calc(100vh - 7.8rem)}
+.lab-list{display:flex;flex-direction:column;gap:.4rem;overflow:auto}
+.lab-list h3{margin:.3rem 0 .1rem;font-size:.85rem;color:var(--muted);font-weight:700}
+.atk{display:grid;grid-template-columns:1.6rem 1fr auto;gap:.5rem;align-items:center;text-align:left;width:100%;padding:.55rem .7rem;border-radius:.55rem;background:#fff}
+.atk .n{width:1.6rem;height:1.6rem;border-radius:50%;background:#e6e9ee;display:grid;place-items:center;font-weight:800;font-size:.85rem;color:var(--muted)}
+.atk b{display:block;font-size:1rem}
+.atk small{display:block;color:var(--muted);font-size:.8rem;line-height:1.3}
+.atk.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--bluebg)}
+.st{font-size:.78rem;font-weight:700;white-space:nowrap;padding:.12rem .45rem;border-radius:999px;background:#eef0f3;color:var(--faint)}
+.st.fail{background:var(--greenbg);color:var(--green)}
+.st.win{background:var(--redbg);color:var(--red)}
+.st.run{background:var(--bluebg);color:var(--blue)}
+.lab-main{display:flex;flex-direction:column;gap:.6rem;min-width:0;min-height:0}
+.lab-head{display:flex;align-items:flex-start;gap:1rem}
+.lab-head h2{margin:0;font-size:1.45rem}
+.lab-head p{margin:.15rem 0 0;color:var(--muted)}
+.lab-head .spacer{flex:1}
+.runbtn{font-size:1.1rem;padding:.6rem 1.3rem;white-space:nowrap}
+.code{background:#0f1720;color:#d6deeb;border-radius:.6rem;overflow:auto;font:clamp(12px,.85vw,15px)/1.55 var(--mono);flex:1 1 50%;min-height:8rem}
+.code .file{position:sticky;top:0;background:#16212d;color:#8fa3b8;padding:.35rem .9rem;font-size:.8em;border-bottom:1px solid #22303f}
+.code pre{margin:0;padding:.5rem 0}
+.code .ln{display:inline-block;width:3.2em;padding-right:.9em;text-align:right;color:#4b5d70;user-select:none}
+.code .seg{display:inline-block;color:#ffcb6b;padding:.2rem .9rem;font-size:.85em}
+.code .kw{color:#c792ea}.code .str{color:#c3e88d}.code .com{color:#6b7f95;font-style:italic}.code .num{color:#f78c6c}.code .fn{color:#82aaff}.code .dec{color:#ffcb6b}
+.term{background:#0b0f14;color:#c9d4df;border-radius:.6rem;padding:.6rem .9rem;font:clamp(12px,.85vw,15px)/1.6 var(--mono);overflow:auto;flex:1 1 30%;min-height:6rem}
+.term .t{color:#5f7385}.term .ok{color:#7ee2a0}.term .bad{color:#ff8a8a}.term .info{color:#82aaff}
+.result{border-radius:.6rem;padding:.6rem .9rem;font-size:1.2rem;font-weight:800;display:none}
+.result.show{display:block}
+.result.blocked{background:var(--greenbg);color:var(--green)}
+.result.breached{background:var(--redbg);color:var(--red)}
+.result small{display:block;font-size:.85rem;font-weight:400;margin-top:.15rem}
+.keybox{display:none;gap:.5rem;align-items:center;flex-wrap:wrap;background:#fff7e6;border:1px solid #f3d9a4;border-radius:.6rem;padding:.55rem .8rem}
+.keybox.show{display:flex}
+.keybox code{font:1.05rem var(--mono);font-weight:700;background:#fff;padding:.15rem .45rem;border-radius:.3rem;border:1px solid #f0d9a8}
+.mykey{display:none;gap:.5rem;align-items:center}
+.mykey.show{display:flex}
+.mykey input{flex:1;min-width:0;font:1.05rem var(--mono)}
+.mykey-err{color:var(--red);font-size:.85rem;min-height:1em}
 @media (max-width:1100px){header h1{font-size:1.05rem}.data{font-size:.78rem}.role-note{display:none}.caption{font-size:1.25rem}}
 @media (max-width:860px){main{grid-template-columns:1fr}.tour{grid-template-columns:1fr}}
 </style>
@@ -133,6 +177,12 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
   <button id="quitBtn" title="停止三個程式並結束展示">結束</button>
 </header>
 
+<nav class="tabs" role="tablist">
+  <button class="on" data-view="viewTour" role="tab">現場導覽</button>
+  <button data-view="viewLab" role="tab">攻擊實驗室</button>
+</nav>
+
+<div class="view" id="viewTour">
 <section class="tour" aria-live="polite">
   <div><div class="stepno" id="stepno">準備開始</div><div class="dots" id="dots"></div></div>
   <div><div class="caption" id="caption">正在啟動三個程式…</div><div class="notice" id="notice"></div></div>
@@ -217,6 +267,30 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
   <span>SRAM 資料來自公開資料集，不是現場量測；雜訊是人工翻轉。</span>
   <button id="rawBtn">查看程式原始輸出</button>
 </footer>
+</div>
+
+<div class="view" id="viewLab" hidden>
+  <div class="lab">
+    <aside class="lab-list" id="labList" aria-label="攻擊方法"></aside>
+    <section class="lab-main">
+      <div class="lab-head">
+        <div><h2 id="labTitle">選一種攻擊</h2><p id="labMethod">左邊每一種都是真的會連上系統、送出封包的攻擊程式。</p></div>
+        <span class="spacer"></span>
+        <button class="primary runbtn" id="labRun" disabled>執行攻擊 ▶</button>
+      </div>
+      <div class="mykey" id="mykey">
+        <input id="mykeyIn" placeholder="輸入 32 個十六進位字元的金鑰，例如 0123456789abcdef0123456789abcdef" maxlength="64" aria-label="你猜的金鑰" autocomplete="off" spellcheck="false">
+        <button class="primary" id="mykeyGo">用這把金鑰認證</button>
+      </div>
+      <div class="mykey-err" id="mykeyErr"></div>
+      <div class="code" id="labCode"><div class="file" id="labFile">demo/attacks.py</div><pre id="labPre"></pre></div>
+      <div class="term" id="labTerm" aria-live="polite"><span class="t">等待執行…</span></div>
+      <div class="result" id="labResult"></div>
+      <div class="keybox" id="keybox">從伺服器登錄表拿到的金鑰 K：<code id="kval"></code>
+        <button id="kcopy">複製並拿去試</button><span class="muted" style="font-size:.85rem">這就是整個系統唯一能通過認證的東西</span></div>
+    </section>
+  </div>
+</div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="rawTitle">
   <div class="box">
@@ -460,7 +534,7 @@ $("craftForm").onsubmit = ev => {
 document.addEventListener("keydown", ev => {
   const typing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
   if (ev.key === "Escape") { $("modal").classList.remove("open"); return; }
-  if (!typing && (ev.key === "Enter" || ev.key === "ArrowRight" || ev.key === " ") && !$("modal").classList.contains("open")) {
+  if (view === "viewTour" && !typing && (ev.key === "Enter" || ev.key === "ArrowRight" || ev.key === " ") && !$("modal").classList.contains("open")) {
     if (document.activeElement.tagName === "BUTTON" && ev.key !== "ArrowRight") return;
     ev.preventDefault(); if (!$("nextBtn").disabled) post("/api/next");
   }
@@ -480,7 +554,128 @@ document.querySelectorAll("[data-raw]").forEach(b => b.onclick = () => {
 });
 setInterval(() => { const s = Math.max(0, Math.floor((Date.now() - startedAt) / 1000)); $("timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }, 500);
 
-init(); connect();
+// ---------------- tabs ----------------
+let view = "viewTour";
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
+  view = b.dataset.view;
+  document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== view);
+});
+
+// ---------------- attack lab ----------------
+const LAB = {list: [], sel: null, runs: {}, running: null};
+const GROUPS = [["偵察", ["sniff"]], ["網路攻擊", ["replay", "forge", "reuse", "brute"]],
+                ["偷走設備", ["clone"]], ["攻破伺服器（對照）", ["registry"]], ["換你試", ["mykey"]]];
+const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function highlight(code) {
+  const KW = /\b(def|return|if|else|elif|for|in|not|and|or|None|True|False|raise|import|from|with|as|lambda|try|except|finally)\b/g;
+  return code.split("\n").map(line => {
+    let out = "", rest = line, m;
+    const ci = (() => { let q = null; for (let i = 0; i < line.length; i++) { const c = line[i];
+      if (q) { if (c === q && line[i - 1] !== "\\") q = null; } else if (c === '"' || c === "'") q = c; else if (c === "#") return i; } return -1; })();
+    const codePart = ci >= 0 ? line.slice(0, ci) : line, com = ci >= 0 ? line.slice(ci) : "";
+    rest = codePart;
+    const parts = rest.split(/(f?"(?:[^"\\]|\\.)*"|f?'(?:[^'\\]|\\.)*')/);
+    out = parts.map((p, i) => {
+      if (i % 2) return `<span class="str">${esc(p)}</span>`;
+      let h = esc(p);
+      h = h.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="num">$1</span>');
+      h = h.replace(KW, m => `<span class="kw">${m}</span>`);
+      h = h.replace(/(<span class="kw">def<\/span>\s+)(\w+)/, '$1<span class="fn">$2</span>');
+      h = h.replace(/^(\s*)(@\w+)/, '$1<span class="dec">$2</span>');
+      return h;
+    }).join("");
+    return out + (com ? `<span class="com">${esc(com)}</span>` : "");
+  });
+}
+async function labInit() {
+  LAB.list = await (await fetch("/api/lab/list")).json();
+  LAB.list.push({id: "mykey", title: "你來猜金鑰", method: "輸入任何一把 128 位元金鑰，送去認證", expect: "猜錯就被拒"});
+  const byId = Object.fromEntries(LAB.list.map(a => [a.id, a]));
+  let n = 0;
+  $("labList").innerHTML = GROUPS.map(([g, ids]) => `<h3>${g}</h3>` + ids.filter(id => byId[id]).map(id => {
+    const a = byId[id]; n++;
+    return `<button class="atk" data-atk="${id}"><span class="n">${n}</span><span><b>${esc(a.title)}</b><small>${esc(a.method)}</small></span><span class="st" id="st-${id}">未執行</span></button>`;
+  }).join("")).join("");
+  document.querySelectorAll("[data-atk]").forEach(b => b.onclick = () => labSelect(b.dataset.atk));
+  labSelect("sniff");
+}
+async function labSelect(id) {
+  LAB.sel = id;
+  const a = LAB.list.find(x => x.id === id);
+  document.querySelectorAll("[data-atk]").forEach(b => b.classList.toggle("on", b.dataset.atk === id));
+  $("labTitle").textContent = a.title;
+  $("labMethod").textContent = a.method + (a.works ? "（這招需要先攻破伺服器，不在本系統的防護範圍內）" : "");
+  $("mykey").classList.toggle("show", id === "mykey");
+  $("labRun").hidden = id === "mykey";
+  const c = await (await fetch("/api/lab/code?id=" + id)).json();
+  $("labFile").textContent = `${c.file}   按下執行時真正跑的就是這些程式`;
+  $("labPre").innerHTML = c.segments.map(seg =>
+    `<span class="seg">── ${esc(seg.title)}　第 ${seg.line} 行 ──</span>\n` +
+    highlight(seg.code.replace(/\s+$/, "")).map((l, i) => `<span class="ln">${seg.line + i}</span>${l}`).join("\n")
+  ).join("\n\n");
+  $("labCode").scrollTop = 0;
+  labRender();
+}
+function labRender() {
+  const r = LAB.runs[LAB.sel] || {log: [], result: null};
+  const t = $("labTerm");
+  t.innerHTML = r.log.length ? r.log.map(x => `<div><span class="t">${x.t}</span>  <span class="${x.c || ""}">${esc(x.text)}</span></div>`).join("") : '<span class="t">等待執行…</span>';
+  t.scrollTop = t.scrollHeight;
+  const res = $("labResult");
+  if (r.result) {
+    const breached = r.result.ok;
+    res.className = "result show " + (r.result.error ? "breached" : breached ? "breached" : "blocked");
+    res.innerHTML = "";
+    res.append(r.result.error ? "展示出了狀況" : breached ? "攻擊成功：通過認證" : "攻擊失敗：系統擋下了");
+    const sm = document.createElement("small"); sm.textContent = r.result.conclusion; res.appendChild(sm);
+  } else res.className = "result";
+  $("keybox").classList.toggle("show", !!(r.result && r.result.key));
+  if (r.result && r.result.key) $("kval").textContent = r.result.key;
+  const busy = !!LAB.running;
+  $("labRun").disabled = busy; $("mykeyGo").disabled = busy;
+  $("labRun").textContent = busy && LAB.running === LAB.sel ? "執行中…" : "執行攻擊 ▶";
+}
+function labStatus(id) {
+  const r = LAB.runs[id], el = $("st-" + id);
+  if (!el) return;
+  if (LAB.running === id) { el.className = "st run"; el.textContent = "執行中"; return; }
+  if (!r || !r.result) { el.className = "st"; el.textContent = "未執行"; return; }
+  if (r.result.error) { el.className = "st win"; el.textContent = "出狀況"; return; }
+  el.className = "st " + (r.result.ok ? "win" : "fail");
+  el.textContent = r.result.ok ? "通過了" : "被擋下";
+}
+const now = () => new Date().toTimeString().slice(0, 8);
+handlers.lab = e => {
+  const r = LAB.runs[e.id] = LAB.runs[e.id] || {log: [], result: null};
+  if (e.phase === "start") { r.log = [{t: now(), text: "$ 開始攻擊：" + ((LAB.list.find(a => a.id === e.id) || {}).title || e.id), c: "info"}]; r.result = null; LAB.running = e.id; }
+  else if (e.phase === "step") r.log.push({t: now(), text: e.text});
+  else if (e.phase === "done") {
+    r.result = e; LAB.running = null;
+    r.log.push({t: now(), text: (e.ok ? "[+] " : "[-] ") + e.conclusion, c: e.ok ? "bad" : "ok"});
+  }
+  labStatus(e.id);
+  if (e.id === LAB.sel) labRender(); else if (e.phase !== "step") labRender();
+};
+$("labRun").onclick = async () => {
+  const res = await post("/api/lab/run", {id: LAB.sel});
+  if (res.status === 409) { $("labResult").className = "result show breached"; $("labResult").textContent = "上一個攻擊還在跑，等它結束"; }
+};
+$("mykeyGo").onclick = async () => {
+  const v = $("mykeyIn").value.trim().toLowerCase().replace(/\s+/g, "");
+  if (!/^[0-9a-f]{32}$/.test(v)) { $("mykeyErr").textContent = "金鑰要剛好 32 個 0-9、a-f 的字元（128 位元）"; return; }
+  $("mykeyErr").textContent = "";
+  await post("/api/lab/key", {key: v});
+};
+$("mykeyIn").oninput = () => $("mykeyErr").textContent = "";
+$("mykeyIn").onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); $("mykeyGo").click(); } };
+$("kcopy").onclick = async () => {
+  const k = $("kval").textContent;
+  try { await navigator.clipboard.writeText(k); } catch (e) {}
+  labSelect("mykey"); $("mykeyIn").value = k; $("mykeyIn").focus();
+};
+
+init(); connect(); labInit();
 </script>
 </body>
 </html>

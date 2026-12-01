@@ -122,3 +122,52 @@ def test_next_step_and_bad_requests(running):
     with pytest.raises(urllib.error.HTTPError):
         _post(base, "/api/craft", {"field": "key"})
     assert web_server.already_running(int(base.rsplit(":", 1)[1])) == base + "/"
+
+
+def _lab_done(events, aid, after):
+    return events.wait(lambda e: e["kind"] == "lab" and e["phase"] == "done" and e["id"] == aid
+                       and e.get("seq", 0) > after, timeout=40)
+
+
+def test_attack_lab_end_to_end(running):
+    show, base = running
+    events = Events(base)
+    events.wait(lambda e: e.get("role") == "server" and e["kind"] == "ready")
+    with urllib.request.urlopen(base + "/api/lab/list", timeout=5) as response:
+        ids = [a["id"] for a in json.loads(response.read())]
+    assert ids == ["sniff", "replay", "forge", "reuse", "brute", "clone", "registry"]
+    with urllib.request.urlopen(base + "/api/lab/code?id=clone", timeout=5) as response:
+        code = json.loads(response.read())
+    titles = [seg["title"] for seg in code["segments"]]
+    assert "def clone" in code["segments"][0]["code"] and any("reconstruct" in t for t in titles)
+
+    def run(aid):
+        last = max((e.get("seq", 0) for e in events.items), default=0)
+        assert _post(base, "/api/lab/run", {"id": aid})[0] == 200
+        return _lab_done(events, aid, last)
+
+    sniffed = run("sniff")
+    assert sniffed["ok"] is False and "沒有金鑰" in sniffed["conclusion"]
+    replay = run("replay")
+    assert replay["ok"] is False and "第 3 關" in replay["conclusion"]
+    for aid in ("forge", "reuse", "clone"):
+        result = run(aid)
+        assert result["ok"] is False and "第 6 關" in result["conclusion"], (aid, result)
+    brute = run("brute")
+    assert brute["ok"] is False
+    stolen = run("registry")
+    assert stolen["ok"] is True and len(stolen["key"]) == 32
+
+    last = max(e.get("seq", 0) for e in events.items)
+    _post(base, "/api/lab/key", {"key": stolen["key"]})
+    assert _lab_done(events, "mykey", last)["ok"] is True
+    last = max(e.get("seq", 0) for e in events.items)
+    _post(base, "/api/lab/key", {"key": "00" * 16})
+    assert _lab_done(events, "mykey", last)["ok"] is False
+    last = max(e.get("seq", 0) for e in events.items)
+    _post(base, "/api/lab/key", {"key": "abc"})
+    bad = _lab_done(events, "mykey", last)
+    assert bad["ok"] is False and bad.get("error")
+
+    with pytest.raises(urllib.error.HTTPError):
+        _post(base, "/api/lab/run", {"id": "nope"})
