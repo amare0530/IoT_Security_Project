@@ -90,7 +90,9 @@ def load_bundle(root: Path) -> Bundle:
 
 def find_bundle(explicit: Path | None, allow_synthetic: bool = True) -> Bundle:
     """Use --bundle, else the real bundle, else build a synthetic one."""
-    candidates = [explicit] if explicit else [ROOT / "demo_bundle", ROOT / "demo" / "bundle"]
+    # demo/bundle is the one in the repo, so every laptop shows the same thing;
+    # demo_bundle/ is the older local export used by the two-computer demo.
+    candidates = [explicit] if explicit else [ROOT / "demo" / "bundle", ROOT / "demo_bundle"]
     for candidate in candidates:
         if candidate and (candidate / "device" / "helper_data.json").exists():
             return load_bundle(candidate)
