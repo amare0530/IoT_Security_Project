@@ -124,44 +124,51 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 .tabs button.on{color:var(--blue);border-bottom-color:var(--blue)}
 .view[hidden]{display:none!important}
 /* attack lab */
-.lab{display:grid;grid-template-columns:minmax(16rem,22rem) minmax(0,1fr);gap:1rem;padding:.9rem 1.2rem;height:calc(100vh - 7.8rem)}
-.lab-list{display:flex;flex-direction:column;gap:.4rem;overflow:auto}
-.lab-list h3{margin:.3rem 0 .1rem;font-size:.85rem;color:var(--muted);font-weight:700}
-.atk{display:grid;grid-template-columns:1.6rem 1fr auto;gap:.5rem;align-items:center;text-align:left;width:100%;padding:.55rem .7rem;border-radius:.55rem;background:#fff}
-.atk .n{width:1.6rem;height:1.6rem;border-radius:50%;background:#e6e9ee;display:grid;place-items:center;font-weight:800;font-size:.85rem;color:var(--muted)}
-.atk b{display:block;font-size:1rem}
-.atk small{display:block;color:var(--muted);font-size:.8rem;line-height:1.3}
+.lab{display:grid;grid-template-columns:13.5rem minmax(0,1fr);gap:.8rem;padding:.7rem 1rem;height:calc(100vh - 6.7rem)}
+.lab-list{display:flex;flex-direction:column;gap:.3rem;overflow:auto}
+.lab-list h3{margin:.35rem 0 0;font-size:.72rem;color:var(--faint);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.atk{display:flex;align-items:center;gap:.5rem;text-align:left;width:100%;padding:.45rem .6rem;border-radius:.5rem;background:#fff}
+.atk b{flex:1;font-size:.98rem}
 .atk.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--bluebg)}
-.st{font-size:.78rem;font-weight:700;white-space:nowrap;padding:.12rem .45rem;border-radius:999px;background:#eef0f3;color:var(--faint)}
-.st.fail{background:var(--greenbg);color:var(--green)}
-.st.win{background:var(--redbg);color:var(--red)}
-.st.run{background:var(--bluebg);color:var(--blue)}
-.lab-main{display:flex;flex-direction:column;gap:.6rem;min-width:0;min-height:0}
-.lab-head{display:flex;align-items:flex-start;gap:1rem}
-.lab-head h2{margin:0;font-size:1.45rem}
-.lab-head p{margin:.15rem 0 0;color:var(--muted)}
+.st{width:.7rem;height:.7rem;border-radius:50%;background:#d9dde3;flex:none}
+.st.fail{background:var(--greencell)}.st.win{background:var(--red)}.st.run{background:var(--blue);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.lab-main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.6rem;min-width:0;min-height:0}
+.lab-head{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:.6rem;padding:.55rem .8rem}
+.lab-head h2{margin:0;font-size:1.3rem;white-space:nowrap}
+.lab-head .method{color:var(--muted);font-size:.9rem}
 .lab-head .spacer{flex:1}
-.runbtn{font-size:1.1rem;padding:.6rem 1.3rem;white-space:nowrap}
-.code{background:#0f1720;color:#d6deeb;border-radius:.6rem;overflow:auto;font:clamp(12px,.85vw,15px)/1.55 var(--mono);flex:1 1 50%;min-height:8rem}
-.code .file{position:sticky;top:0;background:#16212d;color:#8fa3b8;padding:.35rem .9rem;font-size:.8em;border-bottom:1px solid #22303f}
-.code pre{margin:0;padding:.5rem 0}
+.params{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.params label{font-size:.85rem;color:var(--muted);display:flex;gap:.35rem;align-items:center}
+.params input{font-family:var(--mono);width:16rem}
+.params input.wide{width:21rem}
+.runbtn{font-size:1.05rem;padding:.5rem 1.2rem;white-space:nowrap}
+.lab-err{color:var(--red);font-size:.85rem;width:100%}
+.lab-err:empty{display:none}
+.lab-body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:.6rem;min-height:0}
+.lab-side{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:.6rem;min-height:0}
+.panel-title{position:sticky;top:0;z-index:1;background:#16212d;color:#8fa3b8;padding:.3rem .8rem;font:.78rem var(--mono);border-bottom:1px solid #22303f;display:flex;justify-content:space-between}
+.code,.term,.traffic{background:#0f1720;color:#d6deeb;border-radius:.6rem;overflow:auto;font:clamp(11.5px,.8vw,14px)/1.55 var(--mono);min-height:0}
+.code pre{margin:0;padding:.4rem 0}
 .code .ln{display:inline-block;width:3.2em;padding-right:.9em;text-align:right;color:#4b5d70;user-select:none}
-.code .seg{display:inline-block;color:#ffcb6b;padding:.2rem .9rem;font-size:.85em}
-.code .kw{color:#c792ea}.code .str{color:#c3e88d}.code .com{color:#6b7f95;font-style:italic}.code .num{color:#f78c6c}.code .fn{color:#82aaff}.code .dec{color:#ffcb6b}
-.term{background:#0b0f14;color:#c9d4df;border-radius:.6rem;padding:.6rem .9rem;font:clamp(12px,.85vw,15px)/1.6 var(--mono);overflow:auto;flex:1 1 30%;min-height:6rem}
-.term .t{color:#5f7385}.term .ok{color:#7ee2a0}.term .bad{color:#ff8a8a}.term .info{color:#82aaff}
-.result{border-radius:.6rem;padding:.6rem .9rem;font-size:1.2rem;font-weight:800;display:none}
-.result.show{display:block}
-.result.blocked{background:var(--greenbg);color:var(--green)}
-.result.breached{background:var(--redbg);color:var(--red)}
-.result small{display:block;font-size:.85rem;font-weight:400;margin-top:.15rem}
-.keybox{display:none;gap:.5rem;align-items:center;flex-wrap:wrap;background:#fff7e6;border:1px solid #f3d9a4;border-radius:.6rem;padding:.55rem .8rem}
+.code .seg{display:inline-block;color:#ffcb6b;padding:.25rem .9rem .1rem}
+.code .kw{color:#c792ea}.code .str{color:#c3e88d}.code .com{color:#6b7f95;font-style:italic}.code .num{color:#f78c6c}.code .fn{color:#82aaff}
+.term{background:#0b0f14}
+.term .lines{padding:.4rem .8rem;white-space:pre-wrap;word-break:break-all}
+.term .t{color:#4f6375}.term .p{color:#82aaff}.term .ok{color:#7ee2a0}.term .bad{color:#ff8a8a}.term .out{color:#ffcb6b}
+.traffic table{width:100%;border-collapse:collapse;table-layout:fixed}
+.traffic td{padding:.12rem .5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #18232f}
+.traffic td.tm{width:5.2em;color:#4f6375}.traffic td.src{width:6.2em}.traffic td.tp{width:11em;color:#8fa3b8}
+.traffic tr.new td{background:#1b2a3a}
+.src-device{color:#7ee2a0}.src-server{color:#82aaff}.src-hacker,.src-attacker{color:#ff8a8a}.src-other{color:#c9d4df}
+.lab-foot{display:flex;gap:.6rem;align-items:stretch;flex-wrap:wrap}
+.result{flex:1;border-radius:.6rem;padding:.5rem .9rem;font-size:1.15rem;font-weight:800;background:#fff;border:1px solid var(--line);color:var(--faint)}
+.result.blocked{background:var(--greenbg);color:var(--green);border-color:transparent}
+.result.breached{background:var(--redbg);color:var(--red);border-color:transparent}
+.result small{font-size:.9rem;font-weight:400;margin-left:.6rem}
+.keybox{display:none;gap:.5rem;align-items:center;background:#fff7e6;border:1px solid #f3d9a4;border-radius:.6rem;padding:.4rem .8rem}
 .keybox.show{display:flex}
-.keybox code{font:1.05rem var(--mono);font-weight:700;background:#fff;padding:.15rem .45rem;border-radius:.3rem;border:1px solid #f0d9a8}
-.mykey{display:none;gap:.5rem;align-items:center}
-.mykey.show{display:flex}
-.mykey input{flex:1;min-width:0;font:1.05rem var(--mono)}
-.mykey-err{color:var(--red);font-size:.85rem;min-height:1em}
+.keybox code{font:1rem var(--mono);font-weight:700}
 @media (max-width:1100px){header h1{font-size:1.05rem}.data{font-size:.78rem}.role-note{display:none}.caption{font-size:1.25rem}}
 @media (max-width:860px){main{grid-template-columns:1fr}.tour{grid-template-columns:1fr}}
 </style>
@@ -192,7 +199,6 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 <main>
   <section class="card" id="card-device">
     <h2>IoT 設備 <span class="tag" id="pid-device">demo/device.py</span></h2>
-    <p class="role-note">設備裡不存金鑰。每次開機，用 SRAM 的開機值加上公開的 helper data 當場重建。</p>
     <ol class="checklist" id="dsteps"></ol>
     <div class="grid" id="grid" aria-label="256 個金鑰位元的投票結果"></div>
     <div class="legend">
@@ -213,7 +219,6 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 
   <section class="card" id="card-server">
     <h2>驗證伺服器 <span class="tag" id="pid-server">demo/server.py</span></h2>
-    <p class="role-note">伺服器存有登錄的金鑰，用它重算 HMAC 來比對。金鑰從頭到尾不在網路上傳。</p>
     <dl class="kv">
       <dt>設備 UID</dt><dd class="mono" id="suid">–</dd>
       <dt>登錄金鑰指紋</dt><dd class="mono" id="sfp">–</dd>
@@ -227,16 +232,14 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 
   <section class="card" id="card-hacker">
     <h2>攻擊者 <span class="tag" id="pid-hacker">demo/hacker.py</span></h2>
-    <p class="role-note">沒有金鑰也沒有 helper data，只能側錄網路上的封包，或自己送封包。</p>
     <div class="packet" id="packet">
-      <div class="muted" style="font-size:.85rem">側錄到的最新回應封包</div>
+      <div class="muted" style="font-size:.85rem">sniffed: iot/auth/response</div>
       <table><tbody>
         <tr><td>uid</td><td class="mono" id="pk-uid">–</td></tr>
         <tr><td>nonce</td><td class="mono" id="pk-nonce">–</td></tr>
         <tr><td>timestamp</td><td class="mono" id="pk-timestamp">–</td></tr>
         <tr><td>hmac</td><td class="mono" id="pk-hmac">–</td></tr>
       </tbody></table>
-      <div class="nokey">只有這四個欄位，封包裡沒有金鑰</div>
     </div>
     <form class="guess" id="guessForm" autocomplete="off">
       <input id="guessIn" placeholder="輸入任何密碼試試看" aria-label="當成密碼送出的文字" maxlength="120">
@@ -263,9 +266,8 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 </main>
 
 <footer>
-  <span>三欄是三個獨立執行的 Python 程式，透過 MQTT 互傳訊息（<span id="broker">–</span>）。</span>
-  <span>SRAM 資料來自公開資料集，不是現場量測；雜訊是人工翻轉。</span>
-  <button id="rawBtn">查看程式原始輸出</button>
+  <span class="mono" id="broker">–</span>
+  <button id="rawBtn">程式原始輸出</button>
 </footer>
 </div>
 
@@ -274,20 +276,23 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
     <aside class="lab-list" id="labList" aria-label="攻擊方法"></aside>
     <section class="lab-main">
       <div class="lab-head">
-        <div><h2 id="labTitle">選一種攻擊</h2><p id="labMethod">左邊每一種都是真的會連上系統、送出封包的攻擊程式。</p></div>
+        <h2 id="labTitle">–</h2><span class="method" id="labMethod"></span>
         <span class="spacer"></span>
-        <button class="primary runbtn" id="labRun" disabled>執行攻擊 ▶</button>
+        <form class="params" id="labParams" autocomplete="off"></form>
+        <button class="primary runbtn" id="labRun">執行 ▶</button>
+        <div class="lab-err" id="labErr"></div>
       </div>
-      <div class="mykey" id="mykey">
-        <input id="mykeyIn" placeholder="輸入 32 個十六進位字元的金鑰，例如 0123456789abcdef0123456789abcdef" maxlength="64" aria-label="你猜的金鑰" autocomplete="off" spellcheck="false">
-        <button class="primary" id="mykeyGo">用這把金鑰認證</button>
+      <div class="lab-body">
+        <div class="code"><div class="panel-title"><span id="labFile">demo/attacks.py</span></div><pre id="labPre"></pre></div>
+        <div class="lab-side">
+          <div class="term" id="labTerm"><div class="panel-title"><span>attack log</span><span id="labClock"></span></div><div class="lines" id="labLines"></div></div>
+          <div class="traffic" id="traffic"><div class="panel-title"><span>mqtt traffic · 127.0.0.1</span><span id="pktCount">0 packets</span></div><table><tbody id="pktBody"></tbody></table></div>
+        </div>
       </div>
-      <div class="mykey-err" id="mykeyErr"></div>
-      <div class="code" id="labCode"><div class="file" id="labFile">demo/attacks.py</div><pre id="labPre"></pre></div>
-      <div class="term" id="labTerm" aria-live="polite"><span class="t">等待執行…</span></div>
-      <div class="result" id="labResult"></div>
-      <div class="keybox" id="keybox">從伺服器登錄表拿到的金鑰 K：<code id="kval"></code>
-        <button id="kcopy">複製並拿去試</button><span class="muted" style="font-size:.85rem">這就是整個系統唯一能通過認證的東西</span></div>
+      <div class="lab-foot">
+        <div class="result" id="labResult">選一個攻擊，按執行</div>
+        <div class="keybox" id="keybox">K = <code id="kval"></code><button id="kcopy">拿這把去試</button></div>
+      </div>
     </section>
   </div>
 </div>
@@ -563,117 +568,118 @@ document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
 });
 
 // ---------------- attack lab ----------------
-const LAB = {list: [], sel: null, runs: {}, running: null};
-const GROUPS = [["偵察", ["sniff"]], ["網路攻擊", ["replay", "forge", "reuse", "brute"]],
-                ["偷走設備", ["clone"]], ["攻破伺服器（對照）", ["registry"]], ["換你試", ["mykey"]]];
-const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const LAB = {list: [], sel: null, runs: {}, running: null, pkts: 0};
+const GROUPS = [["recon", ["sniff"]], ["network", ["replay", "tamper", "forge", "reuse", "brute"]],
+                ["physical", ["clone"]], ["server", ["registry"]], ["you", ["mykey"]]];
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const clock = () => new Date().toTimeString().slice(0, 8);
 function highlight(code) {
-  const KW = /\b(def|return|if|else|elif|for|in|not|and|or|None|True|False|raise|import|from|with|as|lambda|try|except|finally)\b/g;
+  const KW = /\b(def|return|if|else|elif|for|in|not|and|or|None|True|False|raise|import|from|with|as|lambda|try|except|finally|int|str|dict|bytes)\b/g;
   return code.split("\n").map(line => {
-    let out = "", rest = line, m;
-    const ci = (() => { let q = null; for (let i = 0; i < line.length; i++) { const c = line[i];
-      if (q) { if (c === q && line[i - 1] !== "\\") q = null; } else if (c === '"' || c === "'") q = c; else if (c === "#") return i; } return -1; })();
+    let q = null, ci = -1;
+    for (let i = 0; i < line.length; i++) { const c = line[i];
+      if (q) { if (c === q && line[i - 1] !== "\\") q = null; } else if (c === '"' || c === "'") q = c; else if (c === "#") { ci = i; break; } }
     const codePart = ci >= 0 ? line.slice(0, ci) : line, com = ci >= 0 ? line.slice(ci) : "";
-    rest = codePart;
-    const parts = rest.split(/(f?"(?:[^"\\]|\\.)*"|f?'(?:[^'\\]|\\.)*')/);
-    out = parts.map((p, i) => {
+    const parts = codePart.split(/(f?"(?:[^"\\]|\\.)*"|f?'(?:[^'\\]|\\.)*')/);
+    const html = parts.map((p, i) => {
       if (i % 2) return `<span class="str">${esc(p)}</span>`;
-      let h = esc(p);
-      h = h.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="num">$1</span>');
+      let h = esc(p).replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="num">$1</span>');
       h = h.replace(KW, m => `<span class="kw">${m}</span>`);
-      h = h.replace(/(<span class="kw">def<\/span>\s+)(\w+)/, '$1<span class="fn">$2</span>');
-      h = h.replace(/^(\s*)(@\w+)/, '$1<span class="dec">$2</span>');
-      return h;
+      return h.replace(/(<span class="kw">def<\/span>\s+)(\w+)/, '$1<span class="fn">$2</span>');
     }).join("");
-    return out + (com ? `<span class="com">${esc(com)}</span>` : "");
+    return html + (com ? `<span class="com">${esc(com)}</span>` : "");
   });
 }
 async function labInit() {
   LAB.list = await (await fetch("/api/lab/list")).json();
-  LAB.list.push({id: "mykey", title: "你來猜金鑰", method: "輸入任何一把 128 位元金鑰，送去認證", expect: "猜錯就被拒"});
   const byId = Object.fromEntries(LAB.list.map(a => [a.id, a]));
-  let n = 0;
-  $("labList").innerHTML = GROUPS.map(([g, ids]) => `<h3>${g}</h3>` + ids.filter(id => byId[id]).map(id => {
-    const a = byId[id]; n++;
-    return `<button class="atk" data-atk="${id}"><span class="n">${n}</span><span><b>${esc(a.title)}</b><small>${esc(a.method)}</small></span><span class="st" id="st-${id}">未執行</span></button>`;
-  }).join("")).join("");
+  $("labList").innerHTML = GROUPS.map(([g, ids]) => `<h3>${g}</h3>` + ids.filter(id => byId[id]).map(id =>
+    `<button class="atk" data-atk="${id}"><b>${esc(byId[id].title)}</b><span class="st" id="st-${id}"></span></button>`).join("")).join("");
   document.querySelectorAll("[data-atk]").forEach(b => b.onclick = () => labSelect(b.dataset.atk));
   labSelect("sniff");
 }
-async function labSelect(id) {
+async function labSelect(id, preset) {
   LAB.sel = id;
   const a = LAB.list.find(x => x.id === id);
   document.querySelectorAll("[data-atk]").forEach(b => b.classList.toggle("on", b.dataset.atk === id));
-  $("labTitle").textContent = a.title;
-  $("labMethod").textContent = a.method + (a.works ? "（這招需要先攻破伺服器，不在本系統的防護範圍內）" : "");
-  $("mykey").classList.toggle("show", id === "mykey");
-  $("labRun").hidden = id === "mykey";
+  $("labTitle").textContent = a.title; $("labMethod").textContent = a.method; $("labErr").textContent = "";
+  $("labParams").innerHTML = a.params.map(p => {
+    const v = preset && preset[p.name] !== undefined ? preset[p.name] : p.default;
+    if (p.type === "select") return `<label>${esc(p.label)}<select name="${p.name}">${p.options.map(o => {
+      const [val, txt] = Array.isArray(o) ? o : [o, o];
+      return `<option value="${esc(val)}"${val === v ? " selected" : ""}>${esc(txt)}</option>`; }).join("")}</select></label>`;
+    return `<label>${esc(p.label)}<input name="${p.name}" value="${esc(v)}" placeholder="${esc(p.placeholder || "")}" class="${p.name === "key" || p.name === "tag" ? "wide" : ""}" spellcheck="false"></label>`;
+  }).join("");
   const c = await (await fetch("/api/lab/code?id=" + id)).json();
-  $("labFile").textContent = `${c.file}   按下執行時真正跑的就是這些程式`;
+  $("labFile").textContent = c.file;
   $("labPre").innerHTML = c.segments.map(seg =>
-    `<span class="seg">── ${esc(seg.title)}　第 ${seg.line} 行 ──</span>\n` +
+    `<span class="seg"># ${esc(seg.title)}  (line ${seg.line})</span>\n` +
     highlight(seg.code.replace(/\s+$/, "")).map((l, i) => `<span class="ln">${seg.line + i}</span>${l}`).join("\n")
   ).join("\n\n");
-  $("labCode").scrollTop = 0;
+  document.querySelector(".code").scrollTop = 0;
   labRender();
 }
 function labRender() {
   const r = LAB.runs[LAB.sel] || {log: [], result: null};
-  const t = $("labTerm");
-  t.innerHTML = r.log.length ? r.log.map(x => `<div><span class="t">${x.t}</span>  <span class="${x.c || ""}">${esc(x.text)}</span></div>`).join("") : '<span class="t">等待執行…</span>';
-  t.scrollTop = t.scrollHeight;
+  $("labLines").innerHTML = r.log.map(x => {
+    const cls = x.text.startsWith("[+]") ? "ok" : x.text.startsWith("[-]") ? "bad" : x.text.startsWith("[>]") ? "out" : x.text.startsWith("$") ? "p" : "";
+    return `<span class="t">${x.t}</span> <span class="${cls}">${esc(x.text)}</span>`;
+  }).join("\n");
+  $("labTerm").scrollTop = $("labTerm").scrollHeight;
   const res = $("labResult");
   if (r.result) {
-    const breached = r.result.ok;
-    res.className = "result show " + (r.result.error ? "breached" : breached ? "breached" : "blocked");
-    res.innerHTML = "";
-    res.append(r.result.error ? "展示出了狀況" : breached ? "攻擊成功：通過認證" : "攻擊失敗：系統擋下了");
-    const sm = document.createElement("small"); sm.textContent = r.result.conclusion; res.appendChild(sm);
-  } else res.className = "result";
+    const ok = r.result.ok;
+    res.className = "result " + (ok || r.result.error ? "breached" : "blocked");
+    res.innerHTML = (r.result.error ? "ERROR" : ok ? "ACCEPT" : "BLOCKED") + `<small>${esc(r.result.conclusion)}</small>`;
+  } else { res.className = "result"; res.textContent = LAB.running === LAB.sel ? "執行中…" : "選一個攻擊，按執行"; }
   $("keybox").classList.toggle("show", !!(r.result && r.result.key));
   if (r.result && r.result.key) $("kval").textContent = r.result.key;
-  const busy = !!LAB.running;
-  $("labRun").disabled = busy; $("mykeyGo").disabled = busy;
-  $("labRun").textContent = busy && LAB.running === LAB.sel ? "執行中…" : "執行攻擊 ▶";
+  $("labRun").disabled = !!LAB.running;
+  $("labRun").textContent = LAB.running ? "執行中…" : "執行 ▶";
 }
 function labStatus(id) {
   const r = LAB.runs[id], el = $("st-" + id);
   if (!el) return;
-  if (LAB.running === id) { el.className = "st run"; el.textContent = "執行中"; return; }
-  if (!r || !r.result) { el.className = "st"; el.textContent = "未執行"; return; }
-  if (r.result.error) { el.className = "st win"; el.textContent = "出狀況"; return; }
-  el.className = "st " + (r.result.ok ? "win" : "fail");
-  el.textContent = r.result.ok ? "通過了" : "被擋下";
+  el.className = "st" + (LAB.running === id ? " run" : !r || !r.result ? "" : r.result.ok || r.result.error ? " win" : " fail");
 }
-const now = () => new Date().toTimeString().slice(0, 8);
 handlers.lab = e => {
   const r = LAB.runs[e.id] = LAB.runs[e.id] || {log: [], result: null};
-  if (e.phase === "start") { r.log = [{t: now(), text: "$ 開始攻擊：" + ((LAB.list.find(a => a.id === e.id) || {}).title || e.id), c: "info"}]; r.result = null; LAB.running = e.id; }
-  else if (e.phase === "step") r.log.push({t: now(), text: e.text});
-  else if (e.phase === "done") {
-    r.result = e; LAB.running = null;
-    r.log.push({t: now(), text: (e.ok ? "[+] " : "[-] ") + e.conclusion, c: e.ok ? "bad" : "ok"});
-  }
+  if (e.phase === "start") { r.log = [{t: clock(), text: `$ python -m demo.attacks ${e.id}`}]; r.result = null; LAB.running = e.id; }
+  else if (e.phase === "step") r.log.push({t: clock(), text: e.text});
+  else if (e.phase === "done") { r.result = e; LAB.running = null; }
   labStatus(e.id);
-  if (e.id === LAB.sel) labRender(); else if (e.phase !== "step") labRender();
+  if (e.id === LAB.sel || e.phase !== "step") labRender();
+};
+function addPkt(cells, cls) {
+  const tr = document.createElement("tr"); tr.className = "new";
+  tr.innerHTML = cells; $("pktBody").appendChild(tr);
+  setTimeout(() => tr.className = "", 600);
+  while ($("pktBody").children.length > 80) $("pktBody").firstChild.remove();
+  const box = $("traffic"); box.scrollTop = box.scrollHeight;
+}
+handlers.pkt = e => {
+  LAB.pkts++; $("pktCount").textContent = LAB.pkts.toLocaleString() + " packets";
+  const id = e.src || "?";
+  const role = id.startsWith("puf-demo-device") ? "device" : id.startsWith("puf-demo-server") ? "server"
+             : id.startsWith("puf-demo-hacker") ? "hacker" : id.startsWith("attacker") ? "attacker" : "other";
+  const name = role === "other" ? id : role;
+  addPkt(`<td class="tm">${clock()}</td><td class="src src-${role}">${esc(name)}</td><td class="tp">${esc(e.topic)}</td><td>${esc(e.payload)}</td>`);
+};
+handlers.pkt_more = e => {
+  LAB.pkts += e.count; $("pktCount").textContent = LAB.pkts.toLocaleString() + " packets";
+  addPkt(`<td class="tm">${clock()}</td><td class="src src-other">…</td><td class="tp">flood</td><td>+${e.count.toLocaleString()} more packets</td>`);
 };
 $("labRun").onclick = async () => {
-  const res = await post("/api/lab/run", {id: LAB.sel});
-  if (res.status === 409) { $("labResult").className = "result show breached"; $("labResult").textContent = "上一個攻擊還在跑，等它結束"; }
+  const params = Object.fromEntries(new FormData($("labParams")).entries());
+  const a = LAB.list.find(x => x.id === LAB.sel);
+  if (a.id === "mykey" && !/^[0-9a-fA-F]{32}$/.test((params.key || "").trim())) { $("labErr").textContent = "金鑰要剛好 32 個 hex 字元"; return; }
+  $("labErr").textContent = "";
+  const res = await post("/api/lab/run", {id: LAB.sel, params});
+  if (!res.ok) { const j = await res.json().catch(() => ({})); $("labErr").textContent = j.error === "busy" ? "上一個攻擊還在跑" : (j.error || "無法執行"); }
 };
-$("mykeyGo").onclick = async () => {
-  const v = $("mykeyIn").value.trim().toLowerCase().replace(/\s+/g, "");
-  if (!/^[0-9a-f]{32}$/.test(v)) { $("mykeyErr").textContent = "金鑰要剛好 32 個 0-9、a-f 的字元（128 位元）"; return; }
-  $("mykeyErr").textContent = "";
-  await post("/api/lab/key", {key: v});
-};
-$("mykeyIn").oninput = () => $("mykeyErr").textContent = "";
-$("mykeyIn").onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); $("mykeyGo").click(); } };
-$("kcopy").onclick = async () => {
-  const k = $("kval").textContent;
-  try { await navigator.clipboard.writeText(k); } catch (e) {}
-  labSelect("mykey"); $("mykeyIn").value = k; $("mykeyIn").focus();
-};
+$("labParams").onsubmit = ev => { ev.preventDefault(); $("labRun").click(); };
+$("labParams").oninput = () => $("labErr").textContent = "";
+$("kcopy").onclick = () => labSelect("mykey", {key: $("kval").textContent});
 
 init(); connect(); labInit();
 </script>

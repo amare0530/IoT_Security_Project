@@ -122,36 +122,22 @@ class Step:
 
 
 TOUR: list[Step] = [
-    Step("這個視窗裡是三個獨立的程式：左邊是 IoT 設備，中間是驗證伺服器，右邊是攻擊者。"
-         "它們只透過 MQTT 傳訊息，就像三台機器。按「下一步」開始。", dwell=16),
-    Step("對照組：一台只靠 4 位數密碼登入的設備。攻擊者從 0000 一路試下去。",
-         [("hacker", ["4"])], busy=9, dwell=14),
-    Step("換成我們的系統。設備開機，用 SRAM 開機值加上公開的 helper data 現場重建金鑰："
-         "綠色是 11 票一致，黃色是有雜訊、靠多數決救回。", [("device", [""])], busy=6, dwell=20),
-    Step("看兩邊的「金鑰指紋」相同，但金鑰本身沒有上網。"
-         "右邊攻擊者側錄到的封包只有 uid、nonce、timestamp、hmac 四個欄位。", dwell=20),
-    Step("攻擊 1 重放：把側錄到的封包原封不動再送一次。伺服器發現這個 nonce 已經用過。",
-         [("hacker", ["1"])], busy=4, dwell=16),
-    Step("攻擊 2 冒充：隨便輸入一串密碼，假裝自己是設備。",
-         [("hacker", ["g password123"])], busy=4, dwell=14),
-    Step("攻擊 3 竄改：把封包的 UID 改成別台設備。", [("hacker", ["2", "uid", "device-999"])],
+    Step("三個獨立程式透過 MQTT 溝通：IoT 設備、驗證伺服器、攻擊者。", dwell=16),
+    Step("對照組：只用 4 位數密碼的設備，被暴力破解。", [("hacker", ["4"])], busy=9, dwell=14),
+    Step("我們的設備：用 SRAM 開機值現場重建金鑰，通過認證。", [("device", [""])], busy=6, dwell=20),
+    Step("兩邊的金鑰指紋相同，但金鑰從來沒有在網路上傳送。", dwell=20),
+    Step("重放：把合法封包原封不動再送一次。", [("hacker", ["1"])], busy=4, dwell=16),
+    Step("冒充：隨便輸入一串密碼。", [("hacker", ["g password123"])], busy=4, dwell=14),
+    Step("竄改：把 UID 改成別台設備。", [("hacker", ["2", "uid", "device-999"])],
          busy=6, dwell=14),
-    Step("攻擊 4：拿側錄到的舊 hmac 回答新的題目。每次 challenge 都不同，舊答案不能用。",
-         [("hacker", ["2", ""])], busy=6, dwell=14),
-    Step("攻擊 5 暴力破解：連續亂猜 1,000 次。可能的 tag 有 2 的 256 次方種。",
-         [("hacker", ["3"])], busy=12, dwell=14),
-    Step("真實硬體會有雜訊：人工翻轉 5% 的位元，多數決仍然救回同一把金鑰。",
-         [("device", ["n 5"])], busy=6, dwell=16),
-    Step("雜訊太大（30%）超過容錯範圍，重建出另一把金鑰，伺服器拒絕。",
-         [("device", ["n 30"])], busy=6, dwell=14),
-    Step("攻擊 6 複製設備：攻擊者偷到 helper data，但用的是別顆晶片的 SRAM，"
-         "重建不出同一把金鑰。金鑰綁在晶片的物理特性上。",
-         [("device", ["x"])], busy=6, dwell=18, needs_other_chip=True),
-    Step("最後確認：正常設備仍然可以通過。", [("device", [""])], busy=6, dwell=12),
-    Step("請評審親自攻擊：在右欄輸入任何文字送出，或切到上方「攻擊實驗室」，挑一種攻擊看程式碼、按執行。",
-         [("hacker", ["g admin"])], busy=4, dwell=16, auto_only=True),
-    Step("展示結束：所有攻擊都被拒絕，正常設備每次都通過。"
-         "SRAM 資料來自公開資料集（非現場量測），雜訊為人工翻轉。", dwell=10),
+    Step("舊簽章：拿上一題的簽章回答新題目。", [("hacker", ["2", ""])], busy=6, dwell=14),
+    Step("暴力破解：連猜 1,000 次。", [("hacker", ["3"])], busy=12, dwell=14),
+    Step("5% 雜訊：多數決仍然救回同一把金鑰。", [("device", ["n 5"])], busy=6, dwell=16),
+    Step("30% 雜訊：超出容錯範圍，認證失敗。", [("device", ["n 30"])], busy=6, dwell=14),
+    Step("換晶片：偷到 helper data 也沒用，金鑰綁在晶片上。", [("device", ["x"])], busy=6, dwell=18, needs_other_chip=True),
+    Step("正常設備依然通過。", [("device", [""])], busy=6, dwell=12),
+    Step("換評審動手：切到上方「攻擊實驗室」。", [("hacker", ["g admin"])], busy=4, dwell=16, auto_only=True),
+    Step("所有攻擊都被擋下，正常設備每次都通過。", dwell=10),
 ]
 
 

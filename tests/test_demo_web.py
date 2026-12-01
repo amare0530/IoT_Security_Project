@@ -135,39 +135,34 @@ def test_attack_lab_end_to_end(running):
     events.wait(lambda e: e.get("role") == "server" and e["kind"] == "ready")
     with urllib.request.urlopen(base + "/api/lab/list", timeout=5) as response:
         ids = [a["id"] for a in json.loads(response.read())]
-    assert ids == ["sniff", "replay", "forge", "reuse", "brute", "clone", "registry"]
+    assert ids == ["sniff", "replay", "tamper", "forge", "reuse", "brute", "clone", "registry", "mykey"]
     with urllib.request.urlopen(base + "/api/lab/code?id=clone", timeout=5) as response:
         code = json.loads(response.read())
-    titles = [seg["title"] for seg in code["segments"]]
-    assert "def clone" in code["segments"][0]["code"] and any("reconstruct" in t for t in titles)
+    assert code["segments"][0]["code"].startswith("def clone")
+    assert [seg["title"] for seg in code["segments"][1:]] == ["Net.reconstruct", "Net.challenge", "Net.send", "Net.hmac"]
 
-    def run(aid):
+    def run(aid, **params):
         last = max((e.get("seq", 0) for e in events.items), default=0)
-        assert _post(base, "/api/lab/run", {"id": aid})[0] == 200
+        assert _post(base, "/api/lab/run", {"id": aid, "params": params})[0] == 200
         return _lab_done(events, aid, last)
 
-    sniffed = run("sniff")
-    assert sniffed["ok"] is False and "沒有金鑰" in sniffed["conclusion"]
-    replay = run("replay")
-    assert replay["ok"] is False and "第 3 關" in replay["conclusion"]
-    for aid in ("forge", "reuse", "clone"):
-        result = run(aid)
-        assert result["ok"] is False and "第 6 關" in result["conclusion"], (aid, result)
-    brute = run("brute")
-    assert brute["ok"] is False
+    assert run("sniff")["ok"] is False
+    assert "第 3 關" in run("replay")["conclusion"]
+    assert "第 2 關" in run("tamper", field="uid", value="device-999")["conclusion"]
+    assert "第 3 關" in run("tamper", field="hmac", value="")["conclusion"]
+    for aid in ("forge", "reuse"):
+        assert "第 6 關" in run(aid)["conclusion"], aid
+    assert run("brute", count="100")["ok"] is False
+    assert "第 6 關" in run("clone", chip="other")["conclusion"]
+    assert run("clone", chip="device")["ok"] is True          # the genuine chip passes
     stolen = run("registry")
     assert stolen["ok"] is True and len(stolen["key"]) == 32
+    assert run("mykey", key=stolen["key"])["ok"] is True
+    assert run("mykey", key="00" * 16)["ok"] is False
 
-    last = max(e.get("seq", 0) for e in events.items)
-    _post(base, "/api/lab/key", {"key": stolen["key"]})
-    assert _lab_done(events, "mykey", last)["ok"] is True
-    last = max(e.get("seq", 0) for e in events.items)
-    _post(base, "/api/lab/key", {"key": "00" * 16})
-    assert _lab_done(events, "mykey", last)["ok"] is False
-    last = max(e.get("seq", 0) for e in events.items)
-    _post(base, "/api/lab/key", {"key": "abc"})
-    bad = _lab_done(events, "mykey", last)
-    assert bad["ok"] is False and bad.get("error")
-
-    with pytest.raises(urllib.error.HTTPError):
-        _post(base, "/api/lab/run", {"id": "nope"})
+    for bad in ({"id": "nope"}, {"id": "mykey", "params": {"key": "abc"}},
+                {"id": "clone", "params": {"chip": "mars"}}, {"id": "forge", "params": {"tag": "zz"}}):
+        with pytest.raises(urllib.error.HTTPError):
+            _post(base, "/api/lab/run", bad)
+    events.wait(lambda e: e["kind"] == "pkt" and e["topic"] == "iot/auth/response"
+                and e["src"].startswith("attacker"))

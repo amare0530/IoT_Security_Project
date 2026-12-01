@@ -54,6 +54,9 @@ class WebShow(Show):
         self._dec: dict | None = None
         self._dec_seq = 0
         self.lab_lock = threading.Lock()
+        self._pkt_lock = threading.Lock()
+        self._pkt_window: list[float] = []
+        self._pkt_dropped = 0
 
     # -- events ---------------------------------------------------------------
     def broadcast(self, data: dict) -> None:
@@ -94,7 +97,33 @@ class WebShow(Show):
                                device_sram=b.response, attacker_sram=b.other_chip,
                                registry=b.key_registry)
 
-    def run_lab(self, aid: str, key_hex: str | None = None) -> bool:
+    # -- live packet feed -------------------------------------------------------
+    def start_broker(self) -> str:
+        label = super().start_broker()
+        if self.broker is not None:
+            self.broker.on_publish = self.on_packet
+        return label
+
+    def on_packet(self, client_id: str, topic: str, payload: bytes) -> None:
+        now = time.monotonic()
+        with self._pkt_lock:
+            self._pkt_window = [t for t in self._pkt_window if now - t < 1.0]
+            if len(self._pkt_window) >= 25:   # a flood: count it instead of listing it
+                self._pkt_dropped += 1
+                return
+            self._pkt_window.append(now)
+        text = payload.decode("utf-8", "replace")
+        self.broadcast({"kind": "pkt", "src": client_id, "topic": topic,
+                        "size": len(payload), "payload": text[:220]})
+
+    def flush_dropped(self) -> None:
+        while not self.stopping.wait(0.7):
+            with self._pkt_lock:
+                dropped, self._pkt_dropped = self._pkt_dropped, 0
+            if dropped:
+                self.broadcast({"kind": "pkt_more", "count": dropped})
+
+    def run_lab(self, aid: str, params: dict | None = None) -> bool:
         """Start one attack in the background. False if another is still running."""
         if not self.lab_lock.acquire(blocking=False):
             return False
@@ -109,10 +138,7 @@ class WebShow(Show):
                 net = attacks.Net(self.lab_context(), emit,
                                   boot_device=lambda: self.command("device", ""),
                                   decision_seq=self.decision_seq, wait_decision=self.wait_decision)
-                if aid == "mykey":
-                    result = attacks.try_key(net, key_hex or "")
-                else:
-                    result = attacks.ATTACKS[aid]["fn"](net)
+                result = attacks.ATTACKS[aid]["fn"](net, **(params or {}))
             except ValueError as exc:
                 result = {"ok": False, "conclusion": str(exc), "error": True}
             except (attacks.AttackError, OSError) as exc:
@@ -225,12 +251,13 @@ def make_handler(show: WebShow, server_ref: dict):
             elif url.path == "/api/lab/code":
                 aid = parse_qs(url.query).get("id", [""])[0]
                 spec = attacks.ATTACKS.get(aid)
-                fn = attacks.try_key if aid == "mykey" else (spec["fn"] if spec else None)
-                if fn is None:
+                if spec is None:
                     self._json({"error": "unknown attack"}, 404)
                     return
-                lines, start = inspect.getsourcelines(fn)
-                segments = [{"title": "攻擊流程", "line": start, "code": "".join(lines)}]
+                lines, start = inspect.getsourcelines(spec["fn"])
+                skip = next(i for i, line in enumerate(lines) if line.lstrip().startswith("def "))
+                lines, start = lines[skip:], start + skip
+                segments = [{"title": spec["fn"].__name__, "line": start, "code": "".join(lines)}]
                 # then the toolkit methods this attack calls, in the order it calls them
                 used = []
                 for name in re.findall(r"net\.(\w+)\(", "".join(lines)):
@@ -238,7 +265,7 @@ def make_handler(show: WebShow, server_ref: dict):
                         used.append(name)
                 for name in used:
                     m_lines, m_start = inspect.getsourcelines(getattr(attacks.Net, name))
-                    segments.append({"title": f"它呼叫的工具 Net.{name}()", "line": m_start,
+                    segments.append({"title": f"Net.{name}", "line": m_start,
                                      "code": textwrap.dedent("".join(m_lines))})
                 self._json({"file": "demo/attacks.py", "segments": segments})
             elif url.path == "/api/raw":
@@ -317,12 +344,12 @@ def make_handler(show: WebShow, server_ref: dict):
                 if aid not in attacks.ATTACKS:
                     self._json({"error": "unknown attack"}, 400)
                     return
-                if not show.run_lab(aid):
-                    self._json({"error": "busy"}, 409)
+                try:
+                    params = attacks.clean_params(aid, body.get("params") or {})
+                except ValueError as exc:
+                    self._json({"error": str(exc)}, 400)
                     return
-            elif path == "/api/lab/key":
-                key_hex = str(body.get("key", "")).strip().lower().replace(" ", "")
-                if not show.run_lab("mykey", key_hex):
+                if not show.run_lab(aid, params):
                     self._json({"error": "busy"}, 409)
                     return
             elif path == "/api/quit":
@@ -387,6 +414,7 @@ def run_web(args: argparse.Namespace) -> int:
     print(f"  三個程式已啟動：" + "、".join(
         f"{name} PID {role.proc.pid}" for name, role in show.roles.items()))
     threading.Thread(target=show.autoplay, daemon=True).start()
+    threading.Thread(target=show.flush_dropped, daemon=True).start()
     print(f"  網頁：{url}")
     print("  關閉這個視窗或在網頁按「結束」就會停止展示。")
     if not args.no_browser:

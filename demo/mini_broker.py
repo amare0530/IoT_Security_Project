@@ -63,6 +63,7 @@ class _Client:
     def __init__(self, writer: asyncio.StreamWriter):
         self.writer = writer
         self.filters: set[str] = set()
+        self.client_id = "?"
 
 
 class MiniBroker:
@@ -71,6 +72,7 @@ class MiniBroker:
         self.port = port
         self.clients: set[_Client] = set()
         self.messages = 0
+        self.on_publish = None  # optional callback(client_id, topic, payload_bytes)
         self._loop: asyncio.AbstractEventLoop | None = None
         self._server: asyncio.base_events.Server | None = None
         self._ready = threading.Event()
@@ -136,6 +138,11 @@ class MiniBroker:
             kind, _, body = await self._read_packet(reader)
             if kind != CONNECT:
                 return
+            try:  # variable header: protocol name, level, flags, keep-alive, then client id
+                _, pos = _read_str(body, 0)
+                client.client_id, _ = _read_str(body, pos + 4)
+            except (IndexError, ValueError):
+                pass
             self.clients.add(client)
             writer.write(bytes([CONNACK << 4, 2, 0, 0]))
             await writer.drain()
@@ -177,6 +184,11 @@ class MiniBroker:
             sender.writer.write(bytes([PUBACK << 4, 2]) + packet_id)
         packet = _publish_packet(topic, body[pos:])
         self.messages += 1
+        if self.on_publish is not None:
+            try:
+                self.on_publish(sender.client_id, topic, body[pos:])
+            except Exception:  # a monitoring hook must never break delivery
+                pass
         for client in list(self.clients):
             if any(topic_matches(pattern, topic) for pattern in client.filters):
                 try:
