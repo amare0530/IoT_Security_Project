@@ -64,6 +64,9 @@ class Hacker:
         self.attacks = 0
         self.wins = 0
         self.quiet = False
+        self.at_prompt = False
+        self.prompt = "Hacker> "
+        self.print_lock = threading.Lock()
         self.challenge_seen = threading.Event()
         self.weak_hit = threading.Event()
         self.weak_pin: str | None = None
@@ -76,6 +79,28 @@ class Hacker:
         self.client.on_message = self.on_message
 
     # -- sniffing ------------------------------------------------------------
+    def note(self, lines: list[tuple[str, str]]) -> None:
+        """Print sniffed traffic without leaving it glued to the waiting prompt."""
+        if self.quiet or not lines:
+            return
+        with self.print_lock:
+            for index, (text, style) in enumerate(lines):
+                prefix = "\r" if index == 0 and self.at_prompt else ""
+                ui.say(prefix + text, style)
+            if self.at_prompt:
+                ui.say(self.prompt, end="")
+
+    def ask(self, prompt: str) -> str:
+        """input() that keeps its prompt visible when sniffed packets arrive."""
+        with self.print_lock:
+            ui.say(prompt, end="")
+            self.prompt = prompt
+            self.at_prompt = True
+        try:
+            return input()
+        finally:
+            self.at_prompt = False
+
     def on_connect(self, client, userdata, flags, reason_code, properties):
         for topic in (self.args.challenge_topic, self.args.response_topic,
                       self.args.result_topic):
@@ -100,23 +125,22 @@ class Hacker:
             status = payload.get("status")
             if status in self.results:
                 self.results[status] += 1
-            if not self.quiet:
-                ui.say(f"  [側錄] result     {status}", "dim")
+            self.note([(f"  [側錄] result     {status}", "dim")])
             return
         if message.topic == self.args.challenge_topic:
             self.last_challenge = payload
             self.challenge_seen.set()
-            if not self.quiet:
-                ui.say(f"  [側錄] challenge  nonce={ui.short(payload.get('nonce'), 8)}", "dim")
+            self.note([(f"  [側錄] challenge  nonce={ui.short(payload.get('nonce'), 8)}", "dim")])
             return
         if raw in self.own_packets:
             return
         self.captured = payload
-        if not self.quiet:
-            ui.say("  [側錄] response", "yellow")
-            for field in FIELDS:
-                ui.say(f"         {field:<9} {ui.short(payload.get(field), 10)}", "yellow")
-            ui.say("         只有這四個欄位，沒有金鑰", "dim")
+        self.note(
+            [("  [側錄] response", "yellow")]
+            + [(f"         {field:<9} {ui.short(payload.get(field), 10)}", "yellow")
+               for field in FIELDS]
+            + [("         只有這四個欄位，沒有金鑰", "dim")]
+        )
 
     # -- sending -------------------------------------------------------------
     def send(self, packet: dict) -> None:
@@ -151,9 +175,9 @@ class Hacker:
         if accepted:
             ui.banner(f"{label}：成功 {accepted} 次", True)
         else:
-            ui.banner(f"{label}：被拒絕 {rejected:,} 次", False)
+            ui.banner(f"{label}：被拒絕 {rejected + silent:,} 次", False)
             if silent > 0:
-                ui.say(f"  另有 {silent:,} 個封包 Server 直接丟棄、沒有回覆", "dim")
+                ui.say(f"  其中 {silent:,} 個 Server 直接丟棄，不回覆", "dim")
         ui.say(f"  累計攻擊 {self.attacks:,} 次，成功 {self.wins} 次", "bold")
 
     # -- commands ------------------------------------------------------------
@@ -181,12 +205,12 @@ class Hacker:
         for field in FIELDS:
             ui.say(f"    {field:<9} {ui.short(packet[field], 14)}")
         ui.say("  要改哪一欄？uid / nonce / timestamp / hmac")
-        field = input("  （直接 Enter 不改）> ").strip().lower()
+        field = self.ask("  （直接 Enter 不改）> ").strip().lower()
         if field:
             if field not in FIELDS:
                 ui.say("  沒有這個欄位", "red")
                 return
-            value = input("  新的值（Enter=隨機）> ").strip()
+            value = self.ask("  新的值（Enter=隨機）> ").strip()
             packet = edit_packet(packet, field, value)
         self.attack([packet], "偽造封包")
 
@@ -222,7 +246,7 @@ class Hacker:
                 ui.say(f"\r  嘗試中 {pin}  已送出 {tried:,} ", "yellow", end="")
                 ui.pause(0.012)
         self.weak_hit.wait(timeout=self.args.timeout)
-        ui.say()
+        ui.say(f"\r  共送出 {tried:,} 組密碼            ", "yellow")
         if self.weak_pin is None:
             ui.say("  沒有收到對照組的回應，檢查 server", "red")
         else:
@@ -256,7 +280,7 @@ class Hacker:
             while True:
                 ui.say(f"\n{MENU}", "dim")
                 try:
-                    line = input("Hacker> ")
+                    line = self.ask("Hacker> ")
                 except EOFError:
                     break
                 if not self.handle(line):

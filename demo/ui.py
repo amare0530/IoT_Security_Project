@@ -22,13 +22,17 @@ def setup(fast: bool = False) -> None:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):
             pass
-    if os.name == "nt":
+    if os.name == "nt" and sys.stdout.isatty():
         os.system("")  # turns on ANSI escape handling in Windows consoles
-    _state["color"] = sys.stdout.isatty() and "NO_COLOR" not in os.environ
-    _state["speed"] = 0.0 if fast or not sys.stdout.isatty() else 1.0
+    # The launcher (python -m demo) reads our output through a pipe and draws it,
+    # so it asks for colour and animation explicitly.
+    tty = sys.stdout.isatty() or os.environ.get("DEMO_FORCE_TTY") == "1"
+    _state["color"] = tty and "NO_COLOR" not in os.environ
+    _state["speed"] = 0.0 if fast or not tty else 1.0
 
 
 def paint(text: str, *styles: str) -> str:
+    styles = tuple(style for style in styles if style)
     if not _state["color"] or not styles:
         return text
     prefix = "".join(f"\033[{_CODES[style]}m" for style in styles)
@@ -41,7 +45,10 @@ def pause(seconds: float) -> None:
 
 
 def say(text: str = "", *styles: str, end: str = "\n") -> None:
-    print(paint(text, *styles), end=end, flush=True)
+    # One write call per message, so output from two threads never interleaves
+    # mid-line (print() writes the text and the line ending separately).
+    sys.stdout.write(paint(text, *styles) + end)
+    sys.stdout.flush()
 
 
 def rule(title: str = "") -> None:
@@ -62,6 +69,11 @@ def banner(text: str, ok: bool) -> None:
 def _wide(text: str) -> int:
     """Extra columns taken by full-width (CJK) characters."""
     return sum(1 for ch in text if ord(ch) > 0x2E7F)
+
+
+def cell(style: str) -> str:
+    """One coloured square: a background-coloured space (same width everywhere)."""
+    return paint(" ", style) if _state["color"] else {"bg_green": ".", "bg_yellow": "o"}.get(style, "#")
 
 
 def short(value: object, keep: int = 10) -> str:

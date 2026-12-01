@@ -125,8 +125,8 @@ class DemoServer:
         self.pending[self.uid] = extract_challenge(payload)
         self.client.publish(self.args.challenge_topic, json.dumps(payload), qos=1)
         self.end_burst()
-        ui.say(f"→ 發出 challenge  nonce={ui.short(payload['nonce'], 8)}  "
-               f"timestamp={payload['timestamp']}", "cyan")
+        ui.say(f"→ 發出 challenge  nonce={ui.short(payload['nonce'], 8)}", "cyan")
+        ui.say(f"                  timestamp={payload['timestamp']}", "cyan")
 
     def publish_result(self, uid: str, nonce: str, accepted: bool) -> None:
         self.client.publish(

@@ -85,16 +85,16 @@ def show_votes(votes: np.ndarray, repetition: int) -> None:
         line = []
         for value in losing[start : start + row]:
             if value == 0:
-                line.append(ui.paint("█", "green"))
+                line.append(ui.cell("bg_green"))
             elif value <= 2:
-                line.append(ui.paint("█", "yellow"))
+                line.append(ui.cell("bg_yellow"))
             else:
-                line.append(ui.paint("█", "red"))
+                line.append(ui.cell("bg_red"))
         ui.say("  " + "".join(line))
         ui.pause(0.15)
-    ui.say(f"  {ui.paint('█', 'green')} {int((losing == 0).sum()):>3} 組  11 票全部一致")
-    ui.say(f"  {ui.paint('█', 'yellow')} {int(((losing > 0) & (losing <= 2)).sum()):>3} 組  有雜訊，多數決救回")
-    ui.say(f"  {ui.paint('█', 'red')} {int((losing > 2).sum()):>3} 組  票數接近，結果不可靠")
+    ui.say(f"  {ui.cell('bg_green')} {int((losing == 0).sum()):>3} 組  11 票全部一致")
+    ui.say(f"  {ui.cell('bg_yellow')} {int(((losing > 0) & (losing <= 2)).sum()):>3} 組  有雜訊，多數決救回")
+    ui.say(f"  {ui.cell('bg_red')} {int((losing > 2).sum()):>3} 組  票數接近，結果不可靠")
 
 
 class DemoDevice:
@@ -139,8 +139,10 @@ class DemoDevice:
         ui.say(f"← 收到 challenge  nonce={ui.short(challenge['nonce'], 8)}", "cyan")
         key_buffer: bytearray | None = None
         try:
-            ui.say(f"  讀取 helper data   {self.args.helper_registry}")
-            ui.say(f"  讀取 SRAM 開機值   {self.args.response_registry}")
+            ui.say("  讀取 helper data（公開資料）")
+            ui.say(f"    {self.args.helper_registry}", "dim")
+            ui.say("  讀取 SRAM 開機值")
+            ui.say(f"    {self.args.response_registry}", "dim")
             bits, helper = load_reconstruction_inputs(
                 self.uid, self.args.response_registry, self.args.helper_registry
             )

@@ -3,6 +3,12 @@
 ## Chinese Title
 基於位元穩定度分析之輕量化 SRAM-PUF IoT 裝置認證系統
 
+## 口試現場展示
+
+Windows 上雙擊 `setup_demo.bat`（第一次），再雙擊 `start_demo.bat`。
+或在專案資料夾執行 `python -m demo`（`--auto` 自動播放，`--check` 自我檢查）。
+操作手冊與講稿：`docs/LIVE_DEMO.md`。
+
 ## Core Objective
 Address SRAM-PUF environmental noise by using reliability-aware bit selection to improve key reconstruction success rate without increasing computational burden.
 

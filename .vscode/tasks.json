@@ -2,51 +2,26 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "demo: server",
+      "label": "demo: 導覽（按 Enter 下一步）",
       "type": "shell",
-      "command": "python3 -m demo.server",
-      "windows": { "command": "py -3.11 -m demo.server" },
-      "isBackground": true,
+      "command": "python3 -m demo",
+      "windows": { "command": "py -3.11 -m demo" },
       "problemMatcher": [],
-      "presentation": { "group": "live-demo", "panel": "dedicated", "focus": false, "clear": true }
+      "presentation": { "panel": "dedicated", "focus": true, "clear": true }
     },
     {
-      "label": "demo: device",
+      "label": "demo: 自動播放（約 5 分鐘）",
       "type": "shell",
-      "command": "python3 -m demo.device",
-      "windows": { "command": "py -3.11 -m demo.device" },
-      "isBackground": true,
+      "command": "python3 -m demo --auto",
+      "windows": { "command": "py -3.11 -m demo --auto" },
       "problemMatcher": [],
-      "presentation": { "group": "live-demo", "panel": "dedicated", "focus": true, "clear": true }
+      "presentation": { "panel": "dedicated", "focus": true, "clear": true }
     },
     {
-      "label": "demo: hacker",
+      "label": "demo: 自我檢查",
       "type": "shell",
-      "command": "python3 -m demo.hacker",
-      "windows": { "command": "py -3.11 -m demo.hacker" },
-      "isBackground": true,
-      "problemMatcher": [],
-      "presentation": { "group": "live-demo", "panel": "dedicated", "focus": false, "clear": true }
-    },
-    {
-      "label": "demo: 全部啟動 (server + device + hacker)",
-      "dependsOn": ["demo: server", "demo: device", "demo: hacker"],
-      "dependsOrder": "parallel",
-      "problemMatcher": []
-    },
-    {
-      "label": "demo: broker (本機還沒有 Mosquitto 在跑才需要)",
-      "type": "shell",
-      "command": "mosquitto -c mosquitto-demo.conf -v",
-      "isBackground": true,
-      "problemMatcher": [],
-      "presentation": { "panel": "dedicated", "focus": false }
-    },
-    {
-      "label": "demo: 產生合成排練資料 (不是真實 SRAM)",
-      "type": "shell",
-      "command": "python3 -m demo.make_synthetic_bundle --out demo_bundle",
-      "windows": { "command": "py -3.11 -m demo.make_synthetic_bundle --out demo_bundle" },
+      "command": "python3 -m demo --check",
+      "windows": { "command": "py -3.11 -m demo --check" },
       "problemMatcher": []
     }
   ]

@@ -39,7 +39,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--population-cache", type=Path)
     parser.add_argument(
         "--attacker-uid",
-        help="also export one boot of this other device for the wrong-chip demo",
+        help="also export one boot of this other device for the wrong-chip demo "
+        "('auto' = the first other UID in the dataset)",
     )
     return parser.parse_args()
 
@@ -217,6 +218,11 @@ def export_bundle(args: argparse.Namespace) -> None:
         raise ValueError("--attacker-uid must be a different device than --uid")
 
     df = load_dataset(args.crps)
+    if args.attacker_uid == "auto":
+        others = sorted(set(df["uid"].astype(str)) - {args.uid})
+        if not others:
+            raise ValueError("--attacker-uid auto needs a second device in the dataset")
+        args.attacker_uid = others[0]
     boots, matrix = _boot_matrix(df, args.uid)
     if len(boots) < args.train_boots + 1:
         raise ValueError(
