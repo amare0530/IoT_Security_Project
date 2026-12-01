@@ -132,8 +132,14 @@ class Pane:
         """Text of the last, not yet finished line (e.g. a waiting prompt)."""
         return "".join(ch for ch, _ in self.lines[-1])
 
-    def text(self) -> str:
-        return "\n".join("".join(ch for ch, _ in line) for line in self.lines)
+    def text(self, blocks: bool = False) -> str:
+        """Plain text. blocks=True shows background-coloured spaces as █."""
+        def show(ch: str, style: str) -> str:
+            if blocks and ch == " " and any(f";{c}" in style or f"[{c}" in style
+                                            for c in ("41", "42", "43", "44", "101", "102")):
+                return "█"
+            return ch
+        return "\n".join("".join(show(ch, st) for ch, st in line) for line in self.lines)
 
     # -- drawing --------------------------------------------------------------
     def render(self, width: int, height: int) -> list[str]:

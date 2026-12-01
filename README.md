@@ -6,7 +6,7 @@
 ## 口試現場展示
 
 Windows 上雙擊 `setup_demo.bat`（第一次），再雙擊 `start_demo.bat`。
-或在專案資料夾執行 `python -m demo`（`--auto` 自動播放，`--check` 自我檢查）。
+或在專案資料夾執行 `python -m demo`，會自動打開網頁（`--auto` 自動播放，`--check` 自我檢查，`--tui` 終端機版）。
 操作手冊與講稿：`docs/LIVE_DEMO.md`。
 
 ## Core Objective

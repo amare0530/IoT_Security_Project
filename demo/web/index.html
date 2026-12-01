@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRAM-PUF 物聯網設備認證 · 現場展示</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#eef1f5;--card:#fff;--ink:#14181f;--muted:#55606e;--faint:#8a94a3;--line:#d6dbe2;
+  --green:#157a35;--greenbg:#dcf2e3;--greencell:#2e9e55;
+  --red:#c0262d;--redbg:#fde3e3;--redcell:#d94444;
+  --amber:#9a5b00;--amberbg:#fff0d4;--ambercell:#e8a317;
+  --blue:#1b57c9;--bluebg:#e4edff;--mono:"Cascadia Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{font-size:clamp(12px,min(1.05vw,1.8vh),21px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;line-height:1.45}
+button{font:inherit;cursor:pointer;border-radius:.45rem;border:1px solid var(--line);background:#fff;color:var(--ink);padding:.45rem .8rem}
+button:hover{border-color:#9aa4b2}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+button.primary:disabled{background:#9db4e3;border-color:#9db4e3;cursor:default}
+button.attack{border-color:#e0b4b6;background:#fff7f7}
+button.attack:hover{border-color:var(--red)}
+input,select{font:inherit;border:1px solid var(--line);border-radius:.45rem;padding:.45rem .6rem;background:#fff;color:var(--ink)}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+header{display:flex;align-items:center;gap:1rem;padding:.6rem 1.2rem;background:#fff;border-bottom:1px solid var(--line)}
+header h1{font-size:1.25rem;margin:0;white-space:nowrap}
+.data{padding:.25rem .7rem;border-radius:999px;font-weight:700;font-size:.9rem;background:var(--greenbg);color:var(--green)}
+.data.synthetic{background:var(--amberbg);color:var(--amber)}
+header .spacer{flex:1}
+header .timer{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.95rem}
+.tour{display:grid;grid-template-columns:auto 1fr auto;gap:1.2rem;align-items:center;padding:.6rem 1.2rem;background:#fff;border-bottom:1px solid var(--line)}
+.stepno{font-weight:700;color:var(--blue);font-size:1rem;white-space:nowrap}
+.dots{display:flex;gap:3px;margin-top:.35rem}
+.dots i{width:.9rem;height:.35rem;border-radius:2px;background:var(--line)}
+.dots i.done{background:var(--blue)}
+.caption{font-size:1.45rem;font-weight:700;line-height:1.35}
+.notice{font-size:.9rem;color:var(--blue);min-height:1.2em;margin-top:.15rem}
+.next{font-size:1.2rem;padding:.55rem 1.5rem}
+.next small{display:block;font-size:.7rem;font-weight:400;opacity:.85}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;padding:.8rem 1.2rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:.8rem;padding:.8rem 1rem;display:flex;flex-direction:column;gap:.55rem;min-width:0}
+.card h2{margin:0;font-size:1.35rem;display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.card h2 .tag{font-size:.75rem;font-weight:400;color:var(--faint);font-family:var(--mono)}
+.role-note{margin:-.35rem 0 0;color:var(--muted);font-size:.85rem;line-height:1.35}
+.checklist{list-style:none;margin:0;padding:0;display:grid;gap:.15rem;font-size:.92rem}
+.checklist li{display:flex;gap:.5rem;align-items:flex-start;color:var(--faint)}
+.checklist li .ic{width:1.2rem;text-align:center;flex:none}
+.checklist li.done{color:var(--ink)}
+.checklist li.done .ic{color:var(--green)}
+.checklist li.warn{color:var(--amber);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(32,1fr);gap:2px;padding:.4rem;background:#f3f5f8;border-radius:.5rem}
+.grid i{aspect-ratio:1;border-radius:2px;background:#dfe3ea}
+.grid i.g{background:var(--greencell)}.grid i.y{background:var(--ambercell)}.grid i.r{background:var(--redcell)}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
+.legend b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;vertical-align:-.05rem;margin-right:.3rem}
+.fp{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.95rem}
+.fp .mono{font-size:1.1rem;font-weight:700;padding:.1rem .5rem;background:#f3f5f8;border-radius:.35rem}
+.match{font-weight:700}.match.ok{color:var(--green)}.match.bad{color:var(--red)}
+.verdict{border-radius:.6rem;padding:.5rem;text-align:center;font-size:1.35rem;font-weight:800;background:#f3f5f8;color:var(--faint)}
+.verdict.ok{background:var(--greenbg);color:var(--green)}
+.verdict.bad{background:var(--redbg);color:var(--red)}
+.verdict small{display:block;font-size:.8rem;font-weight:400}
+.controls{display:flex;flex-wrap:wrap;gap:.4rem}
+.controls button{font-size:.88rem;padding:.35rem .65rem}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.1rem .8rem;font-size:.9rem}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gates{list-style:none;margin:0;padding:0;display:grid;gap:.25rem}
+.gates li{display:grid;grid-template-columns:1.8rem 1fr;align-items:start;gap:.4rem;padding:.22rem .5rem;border-radius:.4rem;font-size:1rem;color:var(--faint)}
+.gates li .ic{width:1.5rem;height:1.5rem;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.9rem;background:#e6e9ee;color:#fff}
+.gates li.pass{color:var(--ink)}.gates li.pass .ic{background:var(--greencell)}
+.gates li.fail{color:var(--red);background:var(--redbg);font-weight:700}.gates li.fail .ic{background:var(--red)}
+.gates li .why{display:block;font-weight:400;font-size:.85rem;color:var(--red)}
+.gates li .src{display:block;font-family:var(--mono);font-size:.78rem;color:var(--muted);font-weight:400}
+.counts{display:flex;gap:.8rem}
+.counts div{flex:1;background:#f3f5f8;border-radius:.5rem;padding:.4rem .6rem}
+.counts span{display:block;font-size:.8rem;color:var(--muted)}
+.counts b{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.packet{border:1px dashed #c4cbd5;border-radius:.5rem;padding:.5rem .7rem;font-size:.92rem;transition:background .6s}
+.packet.flash{background:var(--amberbg)}
+.packet table{width:100%;border-collapse:collapse;table-layout:fixed}
+.packet td{padding:.08rem 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.packet td:first-child{width:6.5rem;color:var(--muted)}
+.packet .nokey{margin-top:.3rem;font-size:.82rem;color:var(--green);font-weight:700}
+.guess{display:flex;gap:.4rem}
+.guess input{flex:1;min-width:0;font-size:1.05rem}
+.craft{display:none;gap:.4rem;flex-wrap:wrap;align-items:center;background:#f8f9fb;border-radius:.5rem;padding:.5rem;font-size:.9rem}
+.craft.open{display:flex}
+.craft input{flex:1;min-width:6rem}
+.err{color:var(--red);font-size:.82rem;min-height:1em}
+.weak{display:none;border-radius:.6rem;padding:.6rem .8rem;background:#f3f5f8;align-items:center;gap:1rem}
+.weak.show{display:flex}
+.weak .pin{font-family:var(--mono);font-size:2rem;font-weight:800;letter-spacing:.3rem;min-width:7.5rem}
+.weak.cracked{background:var(--redbg)}
+.weak.cracked .pin{color:var(--red)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:.2rem;font-size:.88rem}
+.log li{display:flex;justify-content:space-between;gap:.5rem;padding:.25rem .5rem;border-radius:.35rem;background:#f6f7f9}
+.pill{font-weight:700;white-space:nowrap}.pill.bad{color:var(--red)}.pill.ok{color:var(--green)}.pill.wait{color:var(--muted);font-weight:400}
+.score{display:flex;gap:.8rem}
+.score div{flex:1;text-align:center;background:#f3f5f8;border-radius:.5rem;padding:.35rem}
+.score span{display:block;font-size:.8rem;color:var(--muted)}
+.score b{font-size:1.75rem;font-variant-numeric:tabular-nums}
+.score .zero b{color:var(--green)}
+.exited{display:none;background:var(--redbg);color:var(--red);border-radius:.5rem;padding:.5rem;font-weight:700;text-align:center}
+.card.dead .exited{display:block}
+footer{padding:0 1.2rem 1rem;color:var(--muted);font-size:.85rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+footer button{font-size:.85rem;padding:.25rem .6rem}
+.modal{position:fixed;inset:0;background:rgba(10,14,20,.55);display:none;align-items:center;justify-content:center;padding:2rem;z-index:5}
+.modal.open{display:flex}
+.modal .box{background:#fff;border-radius:.8rem;width:min(1200px,100%);height:min(85vh,900px);display:flex;flex-direction:column}
+.modal .head{display:flex;gap:.5rem;align-items:center;padding:.7rem 1rem;border-bottom:1px solid var(--line)}
+.modal .head h3{margin:0 1rem 0 0;font-size:1.05rem}
+.modal .head button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.modal pre{margin:0;flex:1;overflow:auto;padding:1rem;background:#0f1216;color:#d5dde6;font:13px/1.45 var(--mono);border-radius:0 0 .8rem .8rem;white-space:pre}
+.ended{position:fixed;inset:0;background:rgba(238,241,245,.96);display:none;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;z-index:6;text-align:center}
+.ended.show{display:flex}
+@media (max-width:1100px){main{grid-template-columns:1fr}.tour{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>SRAM-PUF 物聯網設備認證 · 現場展示</h1>
+  <span class="data" id="data">連線中…</span>
+  <span class="spacer"></span>
+  <span class="timer" id="timer">00:00</span>
+  <button id="autoBtn" title="自動一步一步往下播">自動播放：關</button>
+  <button id="restartBtn" title="重新啟動三個程式，從頭開始">重新開始</button>
+  <button id="quitBtn" title="停止三個程式並結束展示">結束</button>
+</header>
+
+<section class="tour" aria-live="polite">
+  <div><div class="stepno" id="stepno">準備開始</div><div class="dots" id="dots"></div></div>
+  <div><div class="caption" id="caption">正在啟動三個程式…</div><div class="notice" id="notice"></div></div>
+  <button class="primary next" id="nextBtn">下一步 ▶<small>或按 Enter</small></button>
+</section>
+
+<main>
+  <section class="card" id="card-device">
+    <h2>IoT 設備 <span class="tag" id="pid-device">demo/device.py</span></h2>
+    <p class="role-note">設備裡不存金鑰。每次開機，用 SRAM 的開機值加上公開的 helper data 當場重建。</p>
+    <ol class="checklist" id="dsteps"></ol>
+    <div class="grid" id="grid" aria-label="256 個金鑰位元的投票結果"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--greencell)"></i>11 票一致 <b id="lg">–</b></span>
+      <span><i class="sw" style="background:var(--ambercell)"></i>雜訊被救回 <b id="ly">–</b></span>
+      <span><i class="sw" style="background:var(--redcell)"></i>不可靠 <b id="lr">–</b></span>
+    </div>
+    <div class="fp">重建出的金鑰指紋 <span class="mono" id="dfp">--------</span><span class="match" id="match"></span></div>
+    <div class="verdict" id="dverdict">等待開機<small>按「開機認證」或下一步</small></div>
+    <div class="controls">
+      <button data-dev="">開機認證</button>
+      <button data-dev="n 5">加 5% 雜訊</button>
+      <button data-dev="n 30">加 30% 雜訊</button>
+      <button data-dev="x" id="chipBtn">換別顆晶片</button>
+    </div>
+    <div class="exited">程式已結束，請按右上角「重新開始」</div>
+  </section>
+
+  <section class="card" id="card-server">
+    <h2>驗證伺服器 <span class="tag" id="pid-server">demo/server.py</span></h2>
+    <p class="role-note">伺服器存有登錄的金鑰，用它重算 HMAC 來比對。金鑰從頭到尾不在網路上傳。</p>
+    <dl class="kv">
+      <dt>設備 UID</dt><dd class="mono" id="suid">–</dd>
+      <dt>登錄金鑰指紋</dt><dd class="mono" id="sfp">–</dd>
+      <dt>目前的題目</dt><dd class="mono" id="snonce">–</dd>
+    </dl>
+    <ol class="gates" id="gates"></ol>
+    <div class="verdict" id="sverdict">等待設備回應</div>
+    <div class="counts"><div><span>通過</span><b id="nacc">0</b></div><div><span>拒絕</span><b id="nrej">0</b></div></div>
+    <div class="exited">程式已結束，請按右上角「重新開始」</div>
+  </section>
+
+  <section class="card" id="card-hacker">
+    <h2>攻擊者 <span class="tag" id="pid-hacker">demo/hacker.py</span></h2>
+    <p class="role-note">沒有金鑰也沒有 helper data，只能側錄網路上的封包，或自己送封包。</p>
+    <div class="packet" id="packet">
+      <div class="muted" style="font-size:.85rem">側錄到的最新回應封包</div>
+      <table><tbody>
+        <tr><td>uid</td><td class="mono" id="pk-uid">–</td></tr>
+        <tr><td>nonce</td><td class="mono" id="pk-nonce">–</td></tr>
+        <tr><td>timestamp</td><td class="mono" id="pk-timestamp">–</td></tr>
+        <tr><td>hmac</td><td class="mono" id="pk-hmac">–</td></tr>
+      </tbody></table>
+      <div class="nokey">只有這四個欄位，封包裡沒有金鑰</div>
+    </div>
+    <form class="guess" id="guessForm" autocomplete="off">
+      <input id="guessIn" placeholder="輸入任何密碼試試看" aria-label="當成密碼送出的文字" maxlength="120">
+      <button class="attack" type="submit">送出</button>
+    </form>
+    <div class="err" id="guessErr"></div>
+    <div class="controls">
+      <button class="attack" data-hack="1">重放側錄到的封包</button>
+      <button class="attack" id="craftBtn">改封包…</button>
+      <button class="attack" data-hack="3">暴力亂猜 1,000 次</button>
+      <button class="attack" data-hack="4">破解對照組 4 位數密碼</button>
+    </div>
+    <form class="craft" id="craftForm" autocomplete="off">
+      <span>拿舊的 hmac 回答新題目，並改</span>
+      <select id="craftField" aria-label="要改的欄位"><option value="">不改</option><option>uid</option><option>nonce</option><option>timestamp</option><option>hmac</option></select>
+      <input id="craftValue" placeholder="新的值（留空＝隨機）" aria-label="新的值" maxlength="120">
+      <button class="attack" type="submit">送出偽造封包</button>
+    </form>
+    <div class="weak" id="weak"><span class="pin" id="pin">0000</span><span id="weakText">對照組：只靠 4 位數密碼的設備</span></div>
+    <ul class="log" id="log"></ul>
+    <div class="score"><div><span>攻擊次數</span><b id="natt">0</b></div><div class="zero" id="winbox"><span>攻擊成功</span><b id="nwin">0</b></div></div>
+    <div class="exited">程式已結束，請按右上角「重新開始」</div>
+  </section>
+</main>
+
+<footer>
+  <span>三欄是三個獨立執行的 Python 程式，透過 MQTT 互傳訊息（<span id="broker">–</span>）。</span>
+  <span>SRAM 資料來自公開資料集，不是現場量測；雜訊是人工翻轉。</span>
+  <button id="rawBtn">查看程式原始輸出</button>
+</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="rawTitle">
+  <div class="box">
+    <div class="head">
+      <h3 id="rawTitle">程式原始輸出</h3>
+      <button data-raw="device" class="on">設備</button><button data-raw="server">伺服器</button><button data-raw="hacker">攻擊者</button>
+      <span class="spacer" style="flex:1"></span><button id="rawClose">關閉</button>
+    </div>
+    <pre id="rawText">載入中…</pre>
+  </div>
+</div>
+<div class="ended" id="ended">展示已結束，可以關閉這個分頁。</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const short = (v, n = 10) => { v = String(v ?? ""); return v.length > n * 2 + 1 ? v.slice(0, n) + "…" + v.slice(-6) : v || "–"; };
+const post = (path, body) => fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+
+const GATES = ["封包格式正確", "UID 是登錄過的設備", "nonce 沒有用過（防重放）", "回答的是剛剛出的題目", "時間在 60 秒內", "HMAC 簽章正確（金鑰相同）"];
+const DSTEPS = [
+  ["helper", "讀取 helper data（公開資料）"],
+  ["sram", "讀取 SRAM 開機值"],
+  ["pick", "取出穩定位元"],
+  ["vote", "每個金鑰位元 11 票多數決"],
+  ["send", "用金鑰算出 HMAC 回應，送出後清除金鑰"],
+];
+const gateEls = [], cells = [];
+let serverFp = null, deviceFp = null, startedAt = Date.now(), busyUntil = 0, chain = Promise.resolve();
+let attacks = 0, wins = 0, pendingAttack = null, weakTimer = null;
+
+function init() {
+  GATES.forEach((g, i) => { const li = document.createElement("li"); li.innerHTML = `<span class="ic">${i + 1}</span><span>${g}</span>`; $("gates").appendChild(li); gateEls.push(li); });
+  for (let i = 0; i < 256; i++) { const c = document.createElement("i"); $("grid").appendChild(c); cells.push(c); }
+  resetDevice(); resetGates();
+}
+function resetDevice() {
+  $("dsteps").innerHTML = DSTEPS.map(([k, t]) => `<li data-k="${k}"><span class="ic">○</span><span>${t}</span></li>`).join("");
+  cells.forEach(c => c.className = "");
+  ["lg", "ly", "lr"].forEach(id => $(id).textContent = "–");
+  $("dfp").textContent = "--------"; $("match").textContent = ""; $("match").className = "match";
+  deviceFp = null;
+}
+function dstep(key, text, cls = "done") {
+  const li = $("dsteps").querySelector(`[data-k="${key}"]`);
+  if (!li) return;
+  li.className = cls; li.querySelector(".ic").textContent = cls === "warn" ? "!" : "✓";
+  if (text) li.children[1].textContent = text;
+}
+function addWarn(text) {
+  const li = document.createElement("li"); li.className = "warn"; li.innerHTML = `<span class="ic">!</span><span></span>`;
+  li.children[1].textContent = text;
+  $("dsteps").insertBefore(li, $("dsteps").querySelector('[data-k="vote"]'));
+}
+function verdict(id, ok, text, small) {
+  const el = $(id); el.className = "verdict" + (ok === null ? "" : ok ? " ok" : " bad");
+  el.innerHTML = ""; el.append(text);
+  if (small) { const s = document.createElement("small"); s.textContent = small; el.appendChild(s); }
+}
+function resetGates() { gateEls.forEach((li, i) => { li.className = ""; li.querySelector(".ic").textContent = i + 1; const x = li.querySelectorAll(".why,.src"); x.forEach(e => e.remove()); }); }
+function updateMatch() {
+  if (!serverFp || !deviceFp) return;
+  const same = serverFp === deviceFp;
+  $("match").className = "match " + (same ? "ok" : "bad");
+  $("match").textContent = same ? "✓ 和伺服器登錄的相同" : "✗ 和伺服器登錄的不同";
+}
+
+// ---------------- event handlers ----------------
+const handlers = {
+  hello(e) {
+    startedAt = e.started * 1000;
+    $("data").textContent = "資料：" + e.data_label;
+    $("data").className = "data" + (e.synthetic ? " synthetic" : "");
+    $("broker").textContent = e.broker;
+    for (const r of ["device", "server", "hacker"]) {
+      $("pid-" + r).textContent = `demo/${r}.py · PID ${e.pids[r] ?? "?"}`;
+      $("card-" + r).classList.remove("dead");
+    }
+    $("chipBtn").hidden = !e.other_chip;
+  },
+  state(e) {
+    $("stepno").textContent = e.step > 0 ? `步驟 ${e.step} / ${e.total}` : "準備開始";
+    $("dots").innerHTML = Array.from({length: e.total}, (_, i) => `<i class="${i < e.step ? "done" : ""}"></i>`).join("");
+    $("caption").textContent = e.caption;
+    $("notice").textContent = e.notice || "";
+    $("autoBtn").textContent = "自動播放：" + (e.auto ? "開" : "關");
+    busyUntil = Date.now() + (e.busy_for || 0) * 1000;
+    refreshNext();
+  },
+  exited(e) { $("card-" + e.role).classList.add("dead"); },
+
+  // device
+  "device:boot"(e) {
+    resetDevice();
+    verdict("dverdict", null, "開機中…", e.chip === "other" ? "使用別顆晶片的 SRAM" : e.noise ? `人工雜訊 ${Math.round(e.noise * 100)}%` : "向伺服器要題目");
+  },
+  "device:loaded"(e) {
+    dstep("helper"); dstep("sram", `讀取 SRAM 開機值：${e.total_bits.toLocaleString()} 個位元`);
+    dstep("pick", `取出 ${e.stable_bits.toLocaleString()} 個穩定位元 = ${e.key_bits} 個金鑰位元 × ${e.repetition} 票`);
+  },
+  "device:chip"() { addWarn("換成別顆晶片的 SRAM 開機值（helper data 不變）"); },
+  "device:noise"(e) { addWarn(`人工翻轉 ${e.flipped} / ${e.total.toLocaleString()} 個位元（${Math.round(e.rate * 100)}% 雜訊）`); },
+  async "device:votes"(e, replay) {
+    const d = e.dissent; let g = 0, y = 0, r = 0;
+    for (let i = 0; i < d.length; i++) {
+      const cls = d[i] === 0 ? "g" : d[i] <= 2 ? "y" : "r";
+      cls === "g" ? g++ : cls === "y" ? y++ : r++;
+      cells[i].className = cls;
+      if (!replay && i % 16 === 15) await sleep(28);
+    }
+    $("lg").textContent = g; $("ly").textContent = y; $("lr").textContent = r;
+    dstep("vote");
+  },
+  "device:key"(e) { deviceFp = e.fingerprint; $("dfp").textContent = e.fingerprint; updateMatch(); },
+  "device:sent"(e) { dstep("send"); verdict("dverdict", null, "已送出回應，等伺服器判斷…", "hmac " + short(e.hmac, 8)); },
+  "device:result"(e) {
+    const ok = e.status === "ACCEPT";
+    verdict("dverdict", ok, ok ? "伺服器回覆：通過" : "伺服器回覆：拒絕", ok ? "設備身分確認" : "重建出的金鑰不對，簽章對不上");
+  },
+  "device:error"(e) { verdict("dverdict", false, "沒有送出回應", e.message); },
+
+  // server
+  "server:ready"(e) { $("suid").textContent = e.uid; serverFp = e.fingerprint; $("sfp").textContent = e.fingerprint; updateMatch(); },
+  "server:challenge"(e) { $("snonce").textContent = short(e.nonce, 8); },
+  async "server:decision"(e, replay) {
+    resetGates(); verdict("sverdict", null, "檢查中…");
+    for (let i = 0; i < gateEls.length; i++) {
+      const li = gateEls[i];
+      if (e.gate === null || i < e.gate) { li.className = "pass"; li.querySelector(".ic").textContent = "✓"; }
+      else if (i === e.gate) {
+        li.className = "fail"; li.querySelector(".ic").textContent = "✗";
+        const why = document.createElement("span"); why.className = "why"; why.textContent = "原因：" + e.reason; li.children[1].appendChild(why);
+        const src = document.createElement("span"); src.className = "src"; src.textContent = "判斷的程式碼：" + e.source; li.children[1].appendChild(src);
+      }
+      if (!replay) await sleep(170);
+    }
+    if (e.gate === null) verdict("sverdict", true, "通過：設備身分確認");
+    else verdict("sverdict", false, `拒絕：停在第 ${e.gate + 1} 關`);
+    $("nacc").textContent = e.totals.accepted; $("nrej").textContent = e.totals.rejected.toLocaleString();
+  },
+  "server:burst"(e) {
+    $("nacc").textContent = e.totals.accepted; $("nrej").textContent = e.totals.rejected.toLocaleString();
+    verdict("sverdict", false, `拒絕 × ${e.count.toLocaleString()}`, "連續收到大量錯誤的回應");
+  },
+
+  // hacker
+  "hacker:sniff"(e) {
+    if (e.topic !== "response") return;
+    for (const f of ["uid", "nonce", "timestamp", "hmac"]) $("pk-" + f).textContent = short(e.fields[f], f === "hmac" ? 12 : 14);
+    const p = $("packet"); p.classList.add("flash"); setTimeout(() => p.classList.remove("flash"), 700);
+  },
+  "hacker:attack_start"(e) {
+    if (!$("weak").classList.contains("running")) $("weak").className = "weak";
+    pendingAttack = logLine(e.label + (e.count > 1 ? ` × ${e.count.toLocaleString()}` : ""), "送出中…", "wait");
+  },
+  "hacker:attack"(e) {
+    const li = pendingAttack || logLine(e.label, "", "wait"); pendingAttack = null;
+    const pill = li.querySelector(".pill");
+    if (e.accepted) { pill.textContent = `成功 ${e.accepted} 次`; pill.className = "pill ok"; }
+    else { pill.textContent = `被拒絕 ${e.rejected.toLocaleString()} 次`; pill.className = "pill bad"; }
+    attacks = e.total; wins = e.wins; score();
+  },
+  "hacker:weak_start"(e, replay) {
+    const w = $("weak"); w.className = "weak show running"; $("weakText").textContent = "對照組：只靠 4 位數密碼的設備，從 0000 開始試";
+    if (replay) return;
+    let n = 0; clearInterval(weakTimer);
+    weakTimer = setInterval(() => { n = (n + 137) % 10000; $("pin").textContent = String(n).padStart(4, "0"); }, 40);
+  },
+  "hacker:weak_done"(e) {
+    clearInterval(weakTimer);
+    const w = $("weak");
+    if (e.pin === null) { $("weakText").textContent = "對照組沒有回應"; return; }
+    w.className = "weak show cracked"; $("pin").textContent = e.pin;
+    $("weakText").textContent = `第 ${e.tried.toLocaleString()} 次猜中，冒充成功。4 位數只有 10,000 種可能。`;
+    logLine("對照組 4 位數密碼", "被破解", "bad");
+  },
+};
+
+function logLine(label, status, cls) {
+  const li = document.createElement("li");
+  li.innerHTML = `<span></span><span class="pill ${cls}"></span>`;
+  li.children[0].textContent = label; li.children[1].textContent = status;
+  $("log").prepend(li);
+  while ($("log").children.length > 4) $("log").lastChild.remove();
+  return li;
+}
+function score() { $("natt").textContent = attacks.toLocaleString(); $("nwin").textContent = wins; }
+
+function handle(e) {
+  const key = e.role ? `${e.role}:${e.kind}` : e.kind;
+  const fn = handlers[key] || (e.kind === "exited" ? handlers.exited : null);
+  if (!fn) return;
+  const replay = !!e.replay;
+  chain = chain.then(() => fn(e, replay)).catch(err => console.error(err));
+}
+
+function resetAll() {
+  resetDevice(); resetGates(); $("log").innerHTML = ""; attacks = 0; wins = 0; score();
+  $("weak").className = "weak"; clearInterval(weakTimer);
+  for (const f of ["uid", "nonce", "timestamp", "hmac"]) $("pk-" + f).textContent = "–";
+  $("nacc").textContent = "0"; $("nrej").textContent = "0";
+  verdict("dverdict", null, "等待開機", "按「開機認證」或下一步"); verdict("sverdict", null, "等待設備回應");
+}
+
+function connect() {
+  const es = new EventSource("/events");
+  es.onmessage = m => {
+    const e = JSON.parse(m.data);
+    if (e.kind === "hello") { chain = Promise.resolve(); resetAll(); }
+    handle(e);
+  };
+  es.onerror = () => { $("notice").textContent = "和展示程式的連線中斷，正在重新連線…"; };
+}
+
+// ---------------- controls ----------------
+function refreshNext() {
+  const wait = busyUntil - Date.now();
+  $("nextBtn").disabled = wait > 0;
+  if (wait > 0) setTimeout(refreshNext, wait + 50);
+}
+$("nextBtn").onclick = () => post("/api/next");
+$("autoBtn").onclick = () => post("/api/auto");
+$("restartBtn").onclick = () => { if (confirm("重新啟動三個程式並從頭開始？")) post("/api/restart"); };
+$("quitBtn").onclick = async () => { if (!confirm("結束展示？三個程式會一起關閉。")) return; await post("/api/quit"); $("ended").classList.add("show"); };
+document.querySelectorAll("[data-dev]").forEach(b => b.onclick = () => post("/api/cmd", {role: "device", line: b.dataset.dev}));
+document.querySelectorAll("[data-hack]").forEach(b => b.onclick = () => post("/api/cmd", {role: "hacker", line: b.dataset.hack}));
+$("guessForm").onsubmit = ev => {
+  ev.preventDefault();
+  const v = $("guessIn").value.trim();
+  if (!v) { $("guessErr").textContent = "先輸入一串文字再送出"; return; }
+  $("guessErr").textContent = "";
+  post("/api/cmd", {role: "hacker", line: "g " + v}); $("guessIn").value = "";
+};
+$("guessIn").oninput = () => $("guessErr").textContent = "";
+$("craftBtn").onclick = () => { $("craftForm").classList.toggle("open"); };
+$("craftForm").onsubmit = ev => {
+  ev.preventDefault();
+  post("/api/craft", {field: $("craftField").value, value: $("craftValue").value.trim()});
+  $("craftValue").value = ""; $("craftForm").classList.remove("open");
+};
+document.addEventListener("keydown", ev => {
+  const typing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
+  if (ev.key === "Escape") { $("modal").classList.remove("open"); return; }
+  if (!typing && (ev.key === "Enter" || ev.key === "ArrowRight" || ev.key === " ") && !$("modal").classList.contains("open")) {
+    if (document.activeElement.tagName === "BUTTON" && ev.key !== "ArrowRight") return;
+    ev.preventDefault(); if (!$("nextBtn").disabled) post("/api/next");
+  }
+});
+
+// raw output viewer
+let rawRole = "device", rawTimer = null;
+async function loadRaw() {
+  const t = await (await fetch("/api/raw?role=" + rawRole)).text();
+  const pre = $("rawText"); const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+  pre.textContent = t || "（尚無輸出）"; if (atEnd) pre.scrollTop = pre.scrollHeight;
+}
+$("rawBtn").onclick = () => { $("modal").classList.add("open"); loadRaw(); rawTimer = setInterval(loadRaw, 1000); };
+$("rawClose").onclick = () => { $("modal").classList.remove("open"); clearInterval(rawTimer); };
+document.querySelectorAll("[data-raw]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-raw]").forEach(x => x.classList.toggle("on", x === b)); rawRole = b.dataset.raw; loadRaw();
+});
+setInterval(() => { const s = Math.max(0, Math.floor((Date.now() - startedAt) / 1000)); $("timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }, 500);
+
+init(); connect();
+</script>
+</body>
+</html>

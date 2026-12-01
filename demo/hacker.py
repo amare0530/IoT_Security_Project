@@ -29,7 +29,7 @@ FIELDS = ("uid", "nonce", "timestamp", "hmac")
 MENU = (
     "1=重放側錄到的封包    2=自己改封包再送\n"
     "3=連續亂猜 1000 次    4=破解對照組密碼\n"
-    "直接打任何字=當成密碼送出    q=結束"
+    "直接打任何字（或 g 文字）=當成密碼送出  q=結束"
 )
 
 
@@ -125,16 +125,24 @@ class Hacker:
             status = payload.get("status")
             if status in self.results:
                 self.results[status] += 1
+            if not self.quiet:
+                ui.event("sniff", topic="result", status=status)
             self.note([(f"  [側錄] result     {status}", "dim")])
             return
         if message.topic == self.args.challenge_topic:
             self.last_challenge = payload
             self.challenge_seen.set()
+            if not self.quiet:
+                ui.event("sniff", topic="challenge", nonce=payload.get("nonce"),
+                         timestamp=payload.get("timestamp"))
             self.note([(f"  [側錄] challenge  nonce={ui.short(payload.get('nonce'), 8)}", "dim")])
             return
         if raw in self.own_packets:
             return
         self.captured = payload
+        if not self.quiet:
+            ui.event("sniff", topic="response",
+                     fields={field: str(payload.get(field, "")) for field in FIELDS})
         self.note(
             [("  [側錄] response", "yellow")]
             + [(f"         {field:<9} {ui.short(payload.get(field), 10)}", "yellow")
@@ -157,6 +165,8 @@ class Hacker:
         return self.last_challenge
 
     def attack(self, packets: list[dict], label: str, wait: float = 2.5) -> None:
+        ui.event("attack_start", label=label, count=len(packets),
+                 packet=packets[0] if len(packets) == 1 else None)
         before = dict(self.results)
         for packet in packets:
             self.send(packet)
@@ -172,6 +182,8 @@ class Hacker:
         silent = expected - accepted - rejected
         self.attacks += expected
         self.wins += accepted
+        ui.event("attack", label=label, count=expected, accepted=accepted,
+                 rejected=rejected + silent, silent=silent, total=self.attacks, wins=self.wins)
         if accepted:
             ui.banner(f"{label}：成功 {accepted} 次", True)
         else:
@@ -232,6 +244,7 @@ class Hacker:
 
     def crack_weak_pin(self) -> None:
         ui.say("  對照組：只靠 4 位數密碼，沒有 PUF", "cyan")
+        ui.event("weak_start")
         self.weak_hit.clear()
         self.weak_pin = None
         self.weak_replies = 0
@@ -248,8 +261,10 @@ class Hacker:
         self.weak_hit.wait(timeout=self.args.timeout)
         ui.say(f"\r  共送出 {tried:,} 組密碼            ", "yellow")
         if self.weak_pin is None:
+            ui.event("weak_done", pin=None)
             ui.say("  沒有收到對照組的回應，檢查 server", "red")
         else:
+            ui.event("weak_done", pin=self.weak_pin, tried=int(self.weak_pin) + 1)
             ui.banner(f"密碼是 {self.weak_pin}，冒充成功", True)
             ui.say("  4 位數只有 10,000 種，幾秒就試完", "dim")
 
@@ -267,6 +282,8 @@ class Hacker:
             self.flood(self.args.flood)
         elif text == "4":
             self.crack_weak_pin()
+        elif text.startswith("g "):
+            self.guess(text[2:])
         else:
             self.guess(text)
         return True

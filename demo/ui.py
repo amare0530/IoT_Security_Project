@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import time
@@ -69,6 +70,17 @@ def banner(text: str, ok: bool) -> None:
 def _wide(text: str) -> int:
     """Extra columns taken by full-width (CJK) characters."""
     return sum(1 for ch in text if ord(ch) > 0x2E7F)
+
+
+EVENT_MARK = "\x1e"
+
+
+def event(kind: str, **data: object) -> None:
+    """Structured event for the web view; only when the launcher asks for it."""
+    if os.environ.get("DEMO_EVENTS") == "1":
+        payload = json.dumps({"kind": kind, **data}, ensure_ascii=False, default=str)
+        sys.stdout.write(f"{EVENT_MARK}{payload}\n")
+        sys.stdout.flush()
 
 
 def cell(style: str) -> str:

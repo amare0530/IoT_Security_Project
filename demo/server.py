@@ -124,6 +124,7 @@ class DemoServer:
         payload = build_challenge_payload(self.authenticator, self.uid)
         self.pending[self.uid] = extract_challenge(payload)
         self.client.publish(self.args.challenge_topic, json.dumps(payload), qos=1)
+        ui.event("challenge", nonce=payload["nonce"], timestamp=payload["timestamp"])
         self.end_burst()
         ui.say(f"→ 發出 challenge  nonce={ui.short(payload['nonce'], 8)}", "cyan")
         ui.say(f"                  timestamp={payload['timestamp']}", "cyan")
@@ -163,18 +164,24 @@ class DemoServer:
     # -- display ------------------------------------------------------------
     def show_decision(self, payload: object, reason: str | None) -> None:
         with self.lock:
-            in_burst = reason is not None and time.monotonic() - self.last_decision < 0.4
+            in_burst = reason is not None and time.monotonic() - self.last_decision < 0.15
             if reason is None:
                 self.accepted += 1
             else:
                 self.rejected += 1
+            totals = {"accepted": self.accepted, "rejected": self.rejected}
             if in_burst:
                 self.burst += 1
+                ui.event("burst", count=self.burst + 1, reason=reason, totals=totals)
                 ui.say(f"\r  ✗ REJECT ×{self.burst + 1}  {reason}   ", "red", end="")
                 self.last_decision = time.monotonic()
                 return
             self.end_burst()
             failed = gate_index(reason)
+            fields = ({key: str(payload.get(key, "")) for key in ("uid", "nonce", "timestamp", "hmac")}
+                      if isinstance(payload, dict) else {})
+            ui.event("decision", fields=fields, gate=failed, reason=reason,
+                     source=source_line(reason) if reason else None, totals=totals)
             ui.rule("收到 response，開始檢查")
             if isinstance(payload, dict):
                 for field in ("uid", "nonce", "timestamp", "hmac"):
@@ -212,6 +219,7 @@ class DemoServer:
             qos=0,
         )
         if ok:
+            ui.event("weak", ok=True, attempts=self.weak_attempts)
             ui.say()
             ui.banner(f"對照組被攻破  第 {self.weak_attempts} 次猜中", False)
             self.weak_attempts = 0
@@ -226,6 +234,8 @@ class DemoServer:
         ui.say("                  （只顯示指紋，不顯示金鑰）", "dim")
         ui.say(f"  時間視窗        {self.args.time_window} 秒")
         ui.say("  對照組          4 位數密碼登入（無防護）", "yellow")
+        ui.event("ready", uid=self.uid, fingerprint=fingerprint(self.key),
+                 window=self.args.time_window, registry=str(self.registry))
         self.client.connect(self.args.broker, self.args.port, keepalive=60)
         self.client.loop_start()
         try:

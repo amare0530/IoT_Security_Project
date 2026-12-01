@@ -127,6 +127,7 @@ class DemoDevice:
             if self.last_nonce and payload.get("nonce") == self.last_nonce:
                 self.last_nonce = None
                 status = payload.get("status")
+                ui.event("result", status=status)
                 ui.banner(f"Server 回覆：{status}", status == "ACCEPT")
                 self.done.set()
             return
@@ -147,24 +148,34 @@ class DemoDevice:
                 self.uid, self.args.response_registry, self.args.helper_registry
             )
             indices = np.asarray(helper["stable_indices"], dtype=np.int64)
+            ui.event("loaded", helper=str(self.args.helper_registry),
+                     response=str(self.args.response_registry), total_bits=int(len(bits)),
+                     stable_bits=int(len(indices)), key_bits=helper["bits_needed"],
+                     repetition=helper["repetition"])
             ui.say(f"  SRAM 共 {len(bits):,} 位元")
             ui.say(f"  取用 {len(indices):,} 個穩定位元 "
                    f"= {helper['bits_needed']} 金鑰位元 × {helper['repetition']} 票")
             if mode["chip"] == "other":
                 bits = load_other_chip(self.args.other_chip)
+                ui.event("chip", path=str(self.args.other_chip))
                 ui.say("  ！改用別顆晶片的 SRAM 開機值", "yellow", "bold")
                 ui.say(f"    {self.args.other_chip}", "yellow")
             if mode["noise"] > 0:
                 bits, flipped = add_noise(bits, indices, mode["noise"], self.rng)
+                ui.event("noise", flipped=flipped, total=int(len(indices)), rate=mode["noise"])
                 ui.say(f"  ！人工翻轉 {flipped} / {len(indices)} 個位元"
                        f"（{mode['noise']:.0%} 雜訊）", "yellow", "bold")
             ui.say("  Rep()：每個金鑰位元 11 票多數決")
             ui.say("  puf/fuzzy_extractor.py  rep()", "dim")
-            show_votes(vote_tally(bits, helper), helper["repetition"])
+            votes = vote_tally(bits, helper)
+            ui.event("votes", dissent=dissent(votes, helper["repetition"]).tolist(),
+                     repetition=helper["repetition"])
+            show_votes(votes, helper["repetition"])
             extractor = FuzzyExtractor(
                 bits_needed=helper["bits_needed"], repetition=helper["repetition"]
             )
             key_buffer = bytearray(extractor.rep(bits, helper))
+            ui.event("key", fingerprint=hashlib.sha256(bytes(key_buffer)).hexdigest()[:8])
             ui.say(f"  重建金鑰指紋    {hashlib.sha256(bytes(key_buffer)).hexdigest()[:8]}", "bold")
             ui.say("  （和 Server 面板的指紋比對）", "dim")
             response = build_response_payload(
@@ -172,9 +183,11 @@ class DemoDevice:
             )
             self.last_nonce = challenge["nonce"]
             self.client.publish(self.args.response_topic, json.dumps(response), qos=1)
+            ui.event("sent", hmac=response["hmac"], nonce=challenge["nonce"])
             ui.say(f"→ 送出 response   hmac={ui.short(response['hmac'], 10)}", "cyan")
         except Exception as exc:  # shown on screen; the device keeps running
             ui.say(f"  金鑰重建失敗，未送出回應：{exc}", "red")
+            ui.event("error", message=str(exc))
             self.done.set()
         finally:
             if key_buffer is not None:
@@ -186,10 +199,12 @@ class DemoDevice:
         ui.rule("開機，向 Server 請求認證")
         self.done.clear()
         self.armed = {"noise": noise, "chip": chip}
+        ui.event("boot", noise=noise, chip=chip)
         self.client.publish(CONTROL_TOPIC, json.dumps({"cmd": "challenge"}), qos=1)
         if not self.done.wait(timeout=self.args.timeout):
             self.armed = None
             ui.say("  等不到 Server 回應，檢查 broker 與 server", "red")
+            ui.event("error", message="等不到 Server 回應")
 
     def handle(self, line: str) -> bool:
         """Run one typed command. Returns False to quit."""
@@ -219,6 +234,7 @@ class DemoDevice:
     def run(self) -> None:
         ui.rule("DEVICE  金鑰重建 puf/fuzzy_extractor.py")
         ui.say(f"  設備 UID   {self.uid}")
+        ui.event("ready", uid=self.uid)
         ui.say("  本機只有 helper data 與 SRAM 開機值")
         ui.say("  沒有存金鑰")
         self.client.connect(self.args.broker, self.args.port, keepalive=60)

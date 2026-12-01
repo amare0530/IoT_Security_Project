@@ -1,19 +1,18 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-chcp 65001 >nul
-rem Open in Windows Terminal (maximized) when available: it draws the
-rem three panes and Chinese text correctly. Already inside it or VS Code: stay.
-if not defined WT_SESSION if /i not "%TERM_PROGRAM%"=="vscode" (
-  where wt >nul 2>&1 && (
-    start "" wt -w new --maximized -d "%~dp0." cmd /k ""%~f0" %*"
-    exit /b 0
-  )
-)
 call :findpy || exit /b 1
-%PY% -m demo %*
-echo.
-pause
+%PY% -c "import numpy, paho.mqtt.client" >nul 2>&1
+if errorlevel 1 (
+  echo.
+  echo [X] Packages are missing. Double-click setup_demo.bat first.
+  echo.
+  pause
+  exit /b 1
+)
+rem The demo runs in a small minimized window and opens the browser by itself.
+rem Closing that window (or pressing the end button on the page) stops the demo.
+start "SRAM-PUF demo - close this window to stop" /min cmd /c "chcp 65001 >nul & %PY% -m demo %* || pause"
 exit /b 0
 
 :findpy

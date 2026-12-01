@@ -2,26 +2,51 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "demo: 導覽（按 Enter 下一步）",
+      "label": "demo: 網頁展示（按下一步）",
       "type": "shell",
       "command": "python3 -m demo",
-      "windows": { "command": "py -3.11 -m demo" },
+      "windows": {
+        "command": "py -3.11 -m demo"
+      },
       "problemMatcher": [],
-      "presentation": { "panel": "dedicated", "focus": true, "clear": true }
+      "isBackground": true,
+      "presentation": {
+        "panel": "dedicated"
+      }
     },
     {
-      "label": "demo: 自動播放（約 5 分鐘）",
+      "label": "demo: 網頁展示（自動播放）",
       "type": "shell",
       "command": "python3 -m demo --auto",
-      "windows": { "command": "py -3.11 -m demo --auto" },
+      "windows": {
+        "command": "py -3.11 -m demo --auto"
+      },
       "problemMatcher": [],
-      "presentation": { "panel": "dedicated", "focus": true, "clear": true }
+      "isBackground": true,
+      "presentation": {
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "demo: 終端機版",
+      "type": "shell",
+      "command": "python3 -m demo --tui",
+      "windows": {
+        "command": "py -3.11 -m demo --tui"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "panel": "dedicated",
+        "focus": true
+      }
     },
     {
       "label": "demo: 自我檢查",
       "type": "shell",
       "command": "python3 -m demo --check",
-      "windows": { "command": "py -3.11 -m demo --check" },
+      "windows": {
+        "command": "py -3.11 -m demo --check"
+      },
       "problemMatcher": []
     }
   ]

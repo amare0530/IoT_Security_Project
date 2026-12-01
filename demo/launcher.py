@@ -33,6 +33,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from demo.mini_broker import DEFAULT_PORT, MiniBroker  # noqa: E402
+from demo.ui import EVENT_MARK  # noqa: E402
 from demo.screen import RESET, Pane, clip, strip_ansi, text_width, wrap  # noqa: E402
 
 ROLES = ("device", "server", "hacker")
@@ -120,7 +121,7 @@ class Step:
 
 TOUR: list[Step] = [
     Step("這個視窗裡是三個獨立的程式：左邊是 IoT 設備，中間是驗證伺服器，右邊是攻擊者。"
-         "它們只透過 MQTT 傳訊息，就像三台機器。按 Enter 開始。", dwell=16),
+         "它們只透過 MQTT 傳訊息，就像三台機器。按「下一步」開始。", dwell=16),
     Step("對照組：一台只靠 4 位數密碼登入的設備。攻擊者從 0000 一路試下去。",
          [("hacker", ["4"])], busy=9, dwell=14),
     Step("換成我們的系統。設備開機，用 SRAM 開機值加上公開的 helper data 現場重建金鑰："
@@ -130,7 +131,7 @@ TOUR: list[Step] = [
     Step("攻擊 1 重放：把側錄到的封包原封不動再送一次。伺服器發現這個 nonce 已經用過。",
          [("hacker", ["1"])], busy=4, dwell=16),
     Step("攻擊 2 冒充：隨便輸入一串密碼，假裝自己是設備。",
-         [("hacker", ["password123"])], busy=4, dwell=14),
+         [("hacker", ["g password123"])], busy=4, dwell=14),
     Step("攻擊 3 竄改：把封包的 UID 改成別台設備。", [("hacker", ["2", "uid", "device-999"])],
          busy=6, dwell=14),
     Step("攻擊 4：拿側錄到的舊 hmac 回答新的題目。每次 challenge 都不同，舊答案不能用。",
@@ -145,9 +146,8 @@ TOUR: list[Step] = [
          "重建不出同一把金鑰。金鑰綁在晶片的物理特性上。",
          [("device", ["x"])], busy=6, dwell=18, needs_other_chip=True),
     Step("最後確認：正常設備仍然可以通過。", [("device", [""])], busy=6, dwell=12),
-    Step("請評審親自攻擊：在最下面直接輸入任何文字當密碼送出，"
-         "或輸入 1 重放、2 改封包、3 亂猜 1,000 次。",
-         [("hacker", ["admin"])], busy=4, dwell=16, auto_only=True),
+    Step("請評審親自攻擊：輸入任何文字當成密碼送出，或試試重放、改封包、暴力亂猜。",
+         [("hacker", ["g admin"])], busy=4, dwell=16, auto_only=True),
     Step("展示結束：所有攻擊都被拒絕，正常設備每次都通過。"
          "SRAM 資料來自公開資料集（非現場量測），雜訊為人工翻轉。", dwell=10),
 ]
@@ -161,15 +161,18 @@ def tour_for(bundle: Bundle) -> list[Step]:
 # role processes
 # ---------------------------------------------------------------------------
 class Role:
-    def __init__(self, name: str, argv: list[str], pane: Pane, on_output):
+    def __init__(self, name: str, argv: list[str], pane: Pane, on_output, on_event=None):
         self.name = name
         self.argv = argv
         self.pane = pane
         self.on_output = on_output
+        self.on_event = on_event or (lambda role, data: None)
         self.proc: subprocess.Popen | None = None
+        self._held = ""
 
     def start(self) -> None:
-        env = dict(os.environ, DEMO_FORCE_TTY="1", PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
+        env = dict(os.environ, DEMO_FORCE_TTY="1", DEMO_EVENTS="1",
+                   PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
         flags = 0
         if os.name == "nt":
             flags = subprocess.CREATE_NEW_PROCESS_GROUP | getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -187,8 +190,34 @@ class Role:
             chunk = stream.read1(4096) if hasattr(stream, "read1") else stream.read(1)
             if not chunk:
                 break
-            self.on_output(self, decoder.decode(chunk))
-        self.on_output(self, decoder.decode(b"", final=True) + "\n[程式已結束]\n")
+            self._split(decoder.decode(chunk))
+        self._split(decoder.decode(b"", final=True))
+        self.on_output(self, "\n[程式已結束]\n")
+        self.on_event(self, {"kind": "exited"})
+
+    def _split(self, text: str) -> None:
+        """Separate structured event lines (\\x1e{json}) from screen text."""
+        text = self._held + text
+        self._held = ""
+        screen = []
+        while text:
+            mark = text.find(EVENT_MARK)
+            if mark < 0:
+                screen.append(text)
+                break
+            screen.append(text[:mark])
+            end = text.find("\n", mark)
+            if end < 0:
+                self._held = text[mark:]
+                break
+            try:
+                self.on_event(self, json.loads(text[mark + 1 : end]))
+            except ValueError:
+                pass
+            text = text[end + 1 :]
+        joined = "".join(screen)
+        if joined:
+            self.on_output(self, joined)
 
     def send(self, line: str) -> None:
         if self.proc and self.proc.poll() is None:
@@ -241,6 +270,13 @@ class Show:
         self.host, self.port = args.host, args.port
         self.roles: dict[str, Role] = {}
         self.typing = threading.Lock()
+        self.role_extra: list[str] = []  # extra flags for every role (web view: --fast)
+
+    def on_event(self, role: Role, data: dict) -> None:
+        """Structured event from a role; the terminal view ignores them."""
+
+    def state_changed(self) -> None:
+        self.dirty.set()
 
     # -- setup ----------------------------------------------------------------
     def start_broker(self) -> str:
@@ -281,7 +317,8 @@ class Show:
         argv = self.role_args()
         for name in ("server", "device", "hacker"):
             self.panes[name].clear()
-            self.roles[name] = Role(name, argv[name], self.panes[name], self.on_output)
+            self.roles[name] = Role(name, argv[name] + self.role_extra, self.panes[name],
+                                    self.on_output, self.on_event)
             self.roles[name].start()
             if name == "server":
                 self.wait_for("server", "等待設備", 8)
@@ -338,7 +375,7 @@ class Show:
             self.step = index
             self.busy_until = time.monotonic() + step.busy + 0.5
             self.notice = ""
-        self.dirty.set()
+        self.state_changed()
         if step.auto_only and not self.auto:
             return
         for name, lines in step.actions:
@@ -349,7 +386,7 @@ class Show:
 
     def next_step(self) -> None:
         if time.monotonic() < self.busy_until:
-            self.set_notice("上一步還在執行，等它跑完再按 Enter")
+            self.set_notice("上一步還在執行，等兩三秒再按下一步")
             return
         if self.step + 1 >= len(self.steps):
             self.set_notice("導覽已結束。可以繼續輸入攻擊，或輸入 /restart 重新開始")
@@ -359,7 +396,7 @@ class Show:
     def set_notice(self, text: str) -> None:
         with self.lock:
             self.notice = text
-        self.dirty.set()
+        self.state_changed()
 
     def submit(self, line: str) -> bool:
         """Handle one line typed at the bottom prompt. Returns False to quit."""
@@ -394,8 +431,9 @@ class Show:
         with self.lock:
             self.step = 0
             self.busy_until = 0
+        self.state_changed()
         self.start_roles()
-        self.set_notice("已重新啟動，按 Enter 從頭開始")
+        self.set_notice("已重新啟動，從頭開始")
 
     # -- auto play ----------------------------------------------------------------
     def autoplay(self) -> None:
