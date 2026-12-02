@@ -274,12 +274,17 @@ class Show:
             if not broker_up(self.host, self.port):
                 raise OSError(f"連不上 MQTT broker {self.host}:{self.port}")
             return f"外部 broker {self.host}:{self.port}"
-        try:
-            self.broker = MiniBroker(self.host, self.port).start()
-        except OSError as exc:
-            raise OSError(f"內建 broker 無法使用 port {self.port}（{exc}）；"
-                          f"改用 --port 換一個號碼") from exc
-        return f"內建 broker {self.host}:{self.port}"
+        first, last_exc = self.port, None
+        for port in range(first, first + 10):  # a busy port should not stop the show
+            try:
+                self.broker = MiniBroker(self.host, port).start()
+            except OSError as exc:
+                last_exc = exc
+                continue
+            self.port = port
+            return f"內建 broker {self.host}:{self.port}"
+        raise OSError(f"內建 broker 無法使用 port {first}–{first + 9}（{last_exc}）；"
+                      f"改用 --port 換一個號碼") from last_exc
 
     def role_args(self) -> dict[str, list[str]]:
         common = ["--broker", self.host, "--port", str(self.port)]

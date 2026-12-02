@@ -15,6 +15,7 @@ import csv
 import hashlib
 import inspect
 import json
+import os
 import secrets
 import sys
 import threading
@@ -238,9 +239,24 @@ class DemoServer:
                  window=self.args.time_window, registry=str(self.registry))
         self.client.connect(self.args.broker, self.args.port, keepalive=60)
         self.client.loop_start()
+        parent_gone = threading.Event()
+        if os.environ.get("DEMO_EVENTS") == "1" and sys.stdin is not None:
+            # Started by the launcher: stdin is a pipe from it. When the
+            # launcher dies (its window closed), the pipe hits EOF; exit then,
+            # so no stray server is left to answer the next run's broker.
+            def watch_parent() -> None:
+                try:
+                    while sys.stdin.buffer.read1(4096) if hasattr(sys.stdin.buffer, "read1") \
+                            else sys.stdin.buffer.read(1):
+                        pass
+                except (OSError, ValueError):
+                    pass
+                parent_gone.set()
+
+            threading.Thread(target=watch_parent, daemon=True).start()
         try:
-            while True:
-                time.sleep(0.5)
+            while not parent_gone.wait(0.5):
+                pass
         except KeyboardInterrupt:
             ui.say("\nServer 結束", "dim")
         finally:
