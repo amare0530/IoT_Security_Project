@@ -319,10 +319,13 @@ def registry(net: Net) -> dict:
 
 
 @attack("mykey", "猜金鑰", "輸入一把 128 位元金鑰去認證", [
-    {"name": "key", "label": "金鑰（32 個 hex）", "type": "text", "default": "",
-     "placeholder": "0123456789abcdef0123456789abcdef"},
+    {"name": "key", "label": "金鑰（32 個 hex，留空＝隨機猜）", "type": "text", "default": "",
+     "placeholder": "留空隨機猜；或先執行「攻破伺服器」拿 K"},
 ])
 def mykey(net: Net, key: str = "") -> dict:
+    if not key:
+        key = secrets.token_hex(16)
+        net.log(f"[*] no key given, guessing a random one: {key}")
     key = bytes.fromhex(key)
     challenge = net.challenge()
     return result(net.send({"uid": net.uid, **challenge, "hmac": net.hmac(key, challenge)}))
@@ -343,8 +346,8 @@ def clean_params(aid: str, raw: dict) -> dict:
                 raise ValueError(f"{p['label']}：不接受「{value}」")
         if aid == "mykey":
             value = value.lower()
-            if len(value) != 32 or any(c not in "0123456789abcdef" for c in value):
-                raise ValueError("金鑰要剛好 32 個 hex 字元")
+            if value and (len(value) != 32 or any(c not in "0123456789abcdef" for c in value)):
+                raise ValueError(f"金鑰要剛好 32 個 0-9、a-f 字元（現在是 {len(value)} 個）；留空就隨機猜一把")
         if p["name"] == "tag" and value and any(c not in "0123456789abcdefABCDEF" for c in value):
             raise ValueError("簽章只能用 0-9、a-f")
         out[p["name"]] = value

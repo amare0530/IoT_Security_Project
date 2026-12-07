@@ -160,6 +160,7 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 .traffic td{padding:.12rem .5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #18232f}
 .traffic td.tm{width:5.2em;color:#4f6375}.traffic td.src{width:6.2em}.traffic td.tp{width:11em;color:#8fa3b8}
 .traffic tr.new td{background:#1b2a3a}
+.traffic tr{cursor:pointer}.traffic tr.open td{white-space:pre-wrap;word-break:break-all;overflow:visible}
 .src-device{color:#7ee2a0}.src-server{color:#82aaff}.src-hacker,.src-attacker{color:#ff8a8a}.src-other{color:#c9d4df}
 .lab-foot{display:flex;gap:.6rem;align-items:stretch;flex-wrap:wrap}
 .result{flex:1;border-radius:.6rem;padding:.5rem .9rem;font-size:1.15rem;font-weight:800;background:#fff;border:1px solid var(--line);color:var(--faint)}
@@ -652,10 +653,16 @@ handlers.lab = e => {
 };
 function addPkt(cells, cls) {
   const tr = document.createElement("tr"); tr.className = "new";
+  const box = $("traffic");
+  // follow new packets only when already at the bottom; scrolled up = hold still
+  const follow = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
   tr.innerHTML = cells; $("pktBody").appendChild(tr);
-  setTimeout(() => tr.className = "", 600);
-  while ($("pktBody").children.length > 80) $("pktBody").firstChild.remove();
-  const box = $("traffic"); box.scrollTop = box.scrollHeight;
+  tr.title = "點一下展開／收合完整內容";
+  tr.onclick = () => tr.classList.toggle("open");
+  setTimeout(() => tr.classList.remove("new"), 600);
+  const cap = follow ? 200 : 600;
+  while ($("pktBody").children.length > cap) $("pktBody").firstChild.remove();
+  if (follow) box.scrollTop = box.scrollHeight;
 }
 handlers.pkt = e => {
   LAB.pkts++; $("pktCount").textContent = LAB.pkts.toLocaleString() + " packets";
@@ -672,7 +679,8 @@ handlers.pkt_more = e => {
 $("labRun").onclick = async () => {
   const params = Object.fromEntries(new FormData($("labParams")).entries());
   const a = LAB.list.find(x => x.id === LAB.sel);
-  if (a.id === "mykey" && !/^[0-9a-fA-F]{32}$/.test((params.key || "").trim())) { $("labErr").textContent = "金鑰要剛好 32 個 hex 字元"; return; }
+  const k = (params.key || "").trim();
+  if (a.id === "mykey" && k && !/^[0-9a-fA-F]{32}$/.test(k)) { $("labErr").textContent = `金鑰要剛好 32 個 0-9、a-f 字元（現在是 ${k.length} 個）；留空就隨機猜一把`; return; }
   $("labErr").textContent = "";
   const res = await post("/api/lab/run", {id: LAB.sel, params});
   if (!res.ok) { const j = await res.json().catch(() => ({})); $("labErr").textContent = j.error === "busy" ? "上一個攻擊還在跑" : (j.error || "無法執行"); }

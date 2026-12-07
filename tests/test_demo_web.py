@@ -159,6 +159,7 @@ def test_attack_lab_end_to_end(running):
     assert stolen["ok"] is True and len(stolen["key"]) == 32
     assert run("mykey", key=stolen["key"])["ok"] is True
     assert run("mykey", key="00" * 16)["ok"] is False
+    assert run("mykey", key="")["ok"] is False  # empty = random guess, still rejected
 
     for bad in ({"id": "nope"}, {"id": "mykey", "params": {"key": "abc"}},
                 {"id": "clone", "params": {"chip": "mars"}}, {"id": "forge", "params": {"tag": "zz"}}):
