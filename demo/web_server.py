@@ -32,6 +32,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from demo import attacks  # noqa: E402
+from demo.chiplab import ChipLab  # noqa: E402
 from demo.launcher import ROLES, Show, find_bundle, parse_args as launcher_args  # noqa: E402
 
 PAGE = Path(__file__).resolve().parent / "web" / "index.html"
@@ -219,8 +220,10 @@ class WebShow(Show):
         threading.Thread(target=self.type_into, args=(role, line), daemon=True).start()
 
 
-def make_handler(show: WebShow, server_ref: dict):
+def make_handler(show: WebShow, server_ref: dict, chiplab: ChipLab | None = None):
     page = PAGE.read_bytes()
+    chips = chiplab or ChipLab()
+    chips_lock = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -246,6 +249,8 @@ def make_handler(show: WebShow, server_ref: dict):
                 self._send(200, page, "text/html; charset=utf-8")
             elif url.path == "/events":
                 self._events()
+            elif url.path == "/api/chips":
+                self._json(chips.info())
             elif url.path == "/api/lab/list":
                 self._json(attacks.public_list())
             elif url.path == "/api/lab/code":
@@ -352,6 +357,20 @@ def make_handler(show: WebShow, server_ref: dict):
                 if not show.run_lab(aid, params):
                     self._json({"error": "busy"}, 409)
                     return
+            elif path in ("/api/chips/enroll", "/api/chips/auth"):
+                try:
+                    with chips_lock:
+                        if path.endswith("enroll"):
+                            result = chips.enroll(int(body.get("chip", -1)))
+                        else:
+                            result = chips.authenticate(int(body.get("chip", -1)),
+                                                        int(body.get("boot", -1)),
+                                                        float(body.get("noise", 0)))
+                except (ValueError, TypeError) as exc:
+                    self._json({"error": str(exc)}, 400)
+                    return
+                self._json(result)
+                return
             elif path == "/api/quit":
                 self._json({"ok": True})
                 threading.Thread(target=server_ref["shutdown"], daemon=True).start()

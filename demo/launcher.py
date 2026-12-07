@@ -685,6 +685,19 @@ def run_check(args: argparse.Namespace) -> int:
         show.stop_roles()
         if show.broker:
             show.broker.stop()
+    try:
+        from demo.chiplab import ChipLab
+        lab = ChipLab()
+        chips = lab.chips
+        record("晶片實驗室資料", True,
+               f"合成排練資料 {len(chips.uids)} 顆（口試前請匯出真實資料）" if chips.synthetic
+               else f"公開資料集 {len(chips.uids)} 顆晶片 × {chips.packed.shape[1]} 次開機")
+        lab.enroll(0)
+        holdout = chips.packed.shape[1] - 1
+        record("晶片實驗室：沒用過的開機通過", lab.authenticate(0, holdout)["ok"])
+        record("晶片實驗室：別顆晶片被拒絕", not lab.authenticate(1, holdout)["ok"])
+    except (OSError, ValueError, KeyError) as exc:
+        record("晶片實驗室", False, str(exc))
     failed = [name for name, ok, _ in results if not ok and name != "視窗大小"]
     print("\n結果：" + ("全部通過，可以展示" if not failed else "有問題：" + "、".join(failed)))
     if args.verbose or failed:

@@ -171,6 +171,50 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 .keybox{display:none;gap:.5rem;align-items:center;background:#fff7e6;border:1px solid #f3d9a4;border-radius:.6rem;padding:.4rem .8rem}
 .keybox.show{display:flex}
 .keybox code{font:1rem var(--mono);font-weight:700}
+/* ---- chip lab ---- */
+.chip{display:grid;grid-template-columns:14rem minmax(0,1fr);gap:.8rem;padding:.7rem 1rem;height:calc(100vh - 6.7rem)}
+.chip-side{display:flex;flex-direction:column;gap:.35rem;min-height:0}
+.chip-side h3,.chip-card h3{margin:.1rem 0 .2rem;font-size:1rem}
+.chip-side h3 small,.chip-card h3 small{font-weight:400;color:var(--muted);font-size:.8rem;margin-left:.4rem}
+.chips{display:flex;flex-direction:column;gap:.25rem;overflow:auto;min-height:0;flex:1}
+.chipbtn{display:flex;gap:.5rem;align-items:center;text-align:left;padding:.35rem .55rem;background:#fff}
+.chipbtn b{white-space:nowrap}.chipbtn span{font:.78rem var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.chipbtn.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--bluebg)}
+.chipbtn .star{color:var(--blue);font-weight:800;visibility:hidden}.chipbtn.enrolled .star{visibility:visible}
+.steps{margin:0;padding:0;list-style:none;font-size:.82rem}
+.steps li{display:grid;grid-template-columns:1fr auto;gap:0 .4rem;padding:.2rem 0;border-bottom:1px dashed var(--line)}
+.steps li i{grid-column:1/3;font:.72rem var(--mono);color:var(--faint);font-style:normal}
+.steps li em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip-main{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.6rem;min-width:0;min-height:0}
+.chip-card{background:#fff;border:1px solid var(--line);border-radius:.6rem;padding:.55rem .8rem;min-height:0}
+.enroll-body{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:.8rem;align-items:start}
+#heat{width:100%;height:clamp(5rem,20vh,9rem);border-radius:.3rem;background:#f3f5f8;display:block}
+.heat-axis{display:flex;justify-content:space-between;font:.72rem var(--mono);color:var(--faint)}
+.legend{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-top:.2rem}
+.legend i{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;vertical-align:-.1rem;margin-right:.25rem}
+.funnel{margin:0;font-size:.9rem;display:grid;grid-template-columns:auto auto;gap:.15rem .7rem}
+.funnel dt{color:var(--muted)}.funnel dd{margin:0;text-align:right;font:700 1rem var(--mono)}
+.funnel dd.big{color:var(--blue);font-size:1.2rem}
+.chip-empty{color:var(--faint);padding:1.2rem;text-align:center;border:1px dashed var(--line);border-radius:.5rem}
+.auth-body{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:.9rem;min-height:0;height:100%}
+.auth-left,.auth-right{display:flex;flex-direction:column;gap:.45rem;min-height:0}
+.ctl{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;font-size:.9rem}
+.boots{display:flex;gap:.25rem;flex-wrap:wrap}
+.boots button{padding:.25rem .5rem;font-size:.85rem;min-width:3.2rem;line-height:1.2}
+.boots button small{display:block;font-size:.66rem;color:var(--faint)}
+.boots button.train{background:#f6f7f9}
+.boots button.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--bluebg);background:#fff}
+#noise{flex:1;min-width:8rem;accent-color:var(--blue)}
+#noiseVal{font:700 1rem var(--mono);width:3.6rem;text-align:right}
+.chip .grid{grid-template-columns:repeat(32,1fr);width:min(100%,calc((100vh - 26rem) * 4));align-self:flex-start}
+.nums{display:grid;grid-template-columns:auto 1fr;gap:.15rem .8rem;font-size:.9rem;margin:0}
+.nums dt{color:var(--muted)}.nums dd{margin:0;font-family:var(--mono);font-weight:700}
+.hist{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:.45rem}
+.hist table{width:100%;border-collapse:collapse;font-size:.8rem}
+.hist th{position:sticky;top:0;background:#f3f5f8;text-align:left;font-weight:600;color:var(--muted);padding:.2rem .4rem}
+.hist td{padding:.18rem .4rem;border-top:1px solid #eef0f3;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hist td.ok{color:var(--green);font-weight:700}.hist td.bad{color:var(--red);font-weight:700}
+.hist tr:first-child td{background:#fffbe9}
 @media (max-width:1100px){header h1{font-size:1.05rem}.data{font-size:.78rem}.role-note{display:none}.caption{font-size:1.25rem}}
 @media (max-width:860px){main{grid-template-columns:1fr}.tour{grid-template-columns:1fr}}
 </style>
@@ -189,6 +233,7 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 <nav class="tabs" role="tablist">
   <button class="on" data-view="viewTour" role="tab">現場導覽</button>
   <button data-view="viewLab" role="tab">攻擊實驗室</button>
+  <button data-view="viewChip" role="tab">晶片實驗室</button>
 </nav>
 
 <div class="view" id="viewTour">
@@ -294,6 +339,51 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
       <div class="lab-foot">
         <div class="result" id="labResult">選一個攻擊，按執行</div>
         <div class="keybox" id="keybox">K = <code id="kval"></code><button id="kcopy">拿這把去試</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="view" id="viewChip" hidden>
+  <div class="chip">
+    <aside class="chip-side">
+      <h3>① 選一顆晶片<small id="chipSrc"></small></h3>
+      <div class="chips" id="chipList"><div class="muted">載入中…</div></div>
+      <button class="primary" id="enrollBtn" disabled>註冊這顆晶片</button>
+      <ol class="steps" id="enrollSteps"></ol>
+    </aside>
+    <section class="chip-main">
+      <div class="chip-card">
+        <h3>註冊：從 655,360 個位元挑出 2,816 個<small id="enrollWho"></small></h3>
+        <div id="enrollEmpty" class="chip-empty">左邊選一顆晶片，按「註冊這顆晶片」</div>
+        <div class="enroll-body" id="enrollBody" hidden>
+          <div>
+            <canvas id="heat" width="640" height="256"></canvas>
+            <div class="heat-axis"><span>SRAM 第 0 列</span><span>← 160 列 × 4,096 位元，每格 64 位元 →</span><span>第 159 列</span></div>
+            <div class="legend">
+              <span><i style="background:linear-gradient(90deg,#d94444,#e8a317,#2e9e55)"></i>這一格的穩定位元比例：紅少、綠多</span><span><i style="background:#c3c9d2"></i>排除（每顆晶片都一樣的列）</span>
+              <span><i style="background:#0b2e73;border-radius:50%"></i>挑來當金鑰的位元在這格</span>
+            </div>
+          </div>
+          <dl class="funnel" id="funnel"></dl>
+        </div>
+      </div>
+      <div class="chip-card">
+        <div class="auth-body">
+          <div class="auth-left">
+            <h3>② 拿一次開機去認證<small>評審可以自己選</small></h3>
+            <div class="ctl">晶片 <select id="authChip"></select></div>
+            <div class="boots" id="bootBtns"></div>
+            <div class="ctl">加雜訊 <input type="range" id="noise" min="0" max="30" step="1" value="0"><span id="noiseVal">0%</span></div>
+            <div class="grid" id="chipGrid"></div>
+            <div class="legend"><span><i style="background:#2e9e55"></i>11 票一致</span><span><i style="background:#e8a317"></i>有錯但多數決救回</span><span><i style="background:#d94444"></i>多數決錯了</span></div>
+          </div>
+          <div class="auth-right">
+            <div class="verdict" id="chipVerdict">等待認證</div>
+            <dl class="nums" id="chipNums"></dl>
+            <div class="hist"><table><thead><tr><th>#</th><th>晶片</th><th>開機</th><th>雜訊</th><th>選用位元錯</th><th>整條差異</th><th>結果</th></tr></thead><tbody id="histBody"></tbody></table></div>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -687,6 +777,140 @@ $("labRun").onclick = async () => {
 $("labParams").onsubmit = ev => { ev.preventDefault(); $("labRun").click(); };
 $("labParams").oninput = () => $("labErr").textContent = "";
 $("kcopy").onclick = () => labSelect("mykey", {key: $("kval").textContent});
+
+// ---------------- chip lab ----------------
+const CHIP = {info: null, sel: 0, enrolled: null, authChip: 0, boot: null, busy: false, hist: [], n: 0, timer: null};
+const chipName = i => "晶片 " + String(i + 1).padStart(2, "0");
+const shortUid = u => u.length > 14 ? u.slice(0, 6) + "…" + u.slice(-6) : u;
+const pct = x => (x * 100).toFixed(x < 0.1 ? 2 : 1) + "%";
+async function chipInit() {
+  if (CHIP.info) return;
+  CHIP.info = await (await fetch("/api/chips")).json();
+  const info = CHIP.info;
+  $("chipSrc").textContent = info.synthetic ? "合成排練資料" : `公開資料集 ${info.chips.length} 顆`;
+  $("chipSrc").style.color = info.synthetic ? "var(--amber)" : "";
+  $("chipList").innerHTML = info.chips.map((c, i) =>
+    `<button class="chipbtn" data-chip="${i}"><b>${chipName(i)}</b><span title="${esc(c.uid)}">${esc(shortUid(c.uid))}</span><span class="star">★</span></button>`).join("");
+  document.querySelectorAll("[data-chip]").forEach(b => b.onclick = () => { CHIP.sel = +b.dataset.chip; chipListRender(); });
+  $("authChip").innerHTML = info.chips.map((c, i) => `<option value="${i}">${chipName(i)}  ${esc(shortUid(c.uid))}</option>`).join("");
+  $("chipGrid").innerHTML = "<i></i>".repeat(256);
+  $("enrollBtn").disabled = false;
+  if (info.enrolled) chipShowEnroll(info.enrolled);
+  chipListRender(); bootsRender();
+}
+function chipListRender() {
+  document.querySelectorAll("[data-chip]").forEach(b => {
+    b.classList.toggle("on", +b.dataset.chip === CHIP.sel);
+    b.classList.toggle("enrolled", !!CHIP.enrolled && +b.dataset.chip === CHIP.enrolled.chip);
+  });
+  $("enrollBtn").innerHTML = `註冊${chipName(CHIP.sel)}<small style="display:block;font-weight:400;font-size:.75rem">用前 ${CHIP.info.train_boots} 次開機算穩定位元</small>`;
+}
+function bootsRender() {
+  const info = CHIP.info, c = info.chips[CHIP.authChip];
+  const mine = CHIP.enrolled && CHIP.authChip === CHIP.enrolled.chip;
+  $("bootBtns").innerHTML = c.times.map((t, b) => {
+    const train = mine && b < info.train_boots;
+    const tag = !CHIP.enrolled ? "" : !mine ? "別顆" : train ? "註冊用過" : "沒用過";
+    return `<button class="${train ? "train" : ""}${CHIP.boot === b ? " on" : ""}" data-boot="${b}" title="${esc(t)}" ${CHIP.enrolled ? "" : "disabled"}>開機 ${b + 1}<small>${tag}</small></button>`;
+  }).join("");
+  document.querySelectorAll("[data-boot]").forEach(b => b.onclick = () => { CHIP.boot = +b.dataset.boot; bootsRender(); chipAuth(true); });
+}
+function heatDraw(e) {
+  // one 4x4 block per 64-bit cell; colour = share of stable bits, scaled to this chip's own range
+  const cv = $("heat"), ctx = cv.getContext("2d"), rows = e.rows, cols = e.cells_per_row, S = 4;
+  cv.width = rows * S; cv.height = cols * S;
+  const det = new Set(e.summary.deterministic_rows);
+  const vals = [];
+  for (let r = 0; r < rows; r++) if (!det.has(r)) for (let k = 0; k < cols; k++) vals.push(e.cells[r * cols + k]);
+  vals.sort((a, b) => a - b);
+  const lo = vals[Math.floor(vals.length * 0.02)], hi = vals[Math.floor(vals.length * 0.98)];
+  const mix = (a, b, f) => a.map((x, i) => Math.round(x + (b[i] - x) * f));
+  const RED = [217, 68, 68], AMB = [232, 163, 23], GRN = [46, 158, 85];
+  for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+    const i = r * cols + k;
+    let c;
+    if (det.has(r)) c = [195, 201, 210];
+    else {
+      const f = hi > lo ? Math.min(1, Math.max(0, (e.cells[i] - lo) / (hi - lo))) : 1;
+      c = f < 0.5 ? mix(RED, AMB, f * 2) : mix(AMB, GRN, (f - 0.5) * 2);
+    }
+    ctx.fillStyle = `rgb(${c})`; ctx.fillRect(r * S, k * S, S, S);
+    if (e.chosen[i] > 0 && !det.has(r)) { ctx.fillStyle = "#0b2e73"; ctx.fillRect(r * S + 1, k * S + 1, 2, 2); }
+  }
+}
+function chipShowEnroll(e) {
+  CHIP.enrolled = e;
+  const s = e.summary;
+  $("enrollEmpty").hidden = true; $("enrollBody").hidden = false;
+  $("enrollWho").textContent = `${chipName(e.chip)}  ${e.uid}`;
+  heatDraw(e);
+  $("funnel").innerHTML =
+    `<dt>全部位元</dt><dd>${s.total.toLocaleString()}</dd>` +
+    `<dt>穩定（7 次開機有 ≥ ${Math.round(s.threshold * 100)}% 相同）</dt><dd>${s.stable.toLocaleString()}</dd>` +
+    `<dt>排除：每顆晶片都一樣的 ${s.deterministic_rows.length} 列</dt><dd>−${s.deterministic_stable.toLocaleString()}</dd>` +
+    `<dt>挑來當金鑰（256 位元 × 11 票）</dt><dd class="big">${s.selected.toLocaleString()}</dd>` +
+    `<dt>伺服器登錄的金鑰指紋</dt><dd>${esc(e.fingerprint)}</dd>`;
+  $("enrollSteps").innerHTML = e.steps.map(st => `<li>${esc(st.name)}<em>${st.ms} ms</em><i>${esc(st.where)}</i></li>`).join("");
+  chipListRender();
+}
+$("enrollBtn").onclick = async () => {
+  if (CHIP.busy) return;
+  CHIP.busy = true; $("enrollBtn").disabled = true; $("enrollBtn").textContent = "計算中…";
+  $("enrollSteps").innerHTML = "<li>讀取開機資料、算 655,360 個位元的穩定度…</li>";
+  try {
+    const res = await post("/api/chips/enroll", {chip: CHIP.sel});
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || "註冊失敗");
+    chipShowEnroll(j);
+    CHIP.authChip = j.chip; $("authChip").value = j.chip;
+    CHIP.boot = CHIP.info.chips[j.chip].times.length - 1;   // a boot not used in enrollment
+    CHIP.hist = []; CHIP.n = 0; histRender();
+    bootsRender();
+    CHIP.busy = false; await chipAuth(true);
+  } catch (err) { $("enrollSteps").innerHTML = `<li style="color:var(--red)">${esc(err.message)}</li>`; }
+  finally { CHIP.busy = false; $("enrollBtn").disabled = false; chipListRender(); }
+};
+$("authChip").onchange = () => { CHIP.authChip = +$("authChip").value; bootsRender(); if (CHIP.boot !== null) chipAuth(true); };
+$("noise").oninput = () => {
+  $("noiseVal").textContent = $("noise").value + "%";
+  clearTimeout(CHIP.timer); CHIP.timer = setTimeout(() => chipAuth(false), 120);
+};
+$("noise").onchange = () => { clearTimeout(CHIP.timer); chipAuth(true); };
+async function chipAuth(record) {
+  if (!CHIP.enrolled || CHIP.boot === null || CHIP.busy) return;
+  CHIP.busy = true;
+  try {
+    const res = await post("/api/chips/auth", {chip: CHIP.authChip, boot: CHIP.boot, noise: +$("noise").value / 100});
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.error || "認證失敗");
+    chipShowAuth(r);
+    if (record) { CHIP.hist.unshift({...r, n: ++CHIP.n}); histRender(); }
+  } catch (err) { $("chipVerdict").className = "verdict bad"; $("chipVerdict").textContent = err.message; }
+  finally { CHIP.busy = false; }
+}
+function chipShowAuth(r) {
+  const cells = $("chipGrid").children;
+  r.votes.forEach((v, i) => cells[i].className = v === 11 ? "g" : v >= 6 ? "y" : "r");
+  const v = $("chipVerdict");
+  v.className = "verdict " + (r.ok ? "ok" : "bad");
+  const who = r.same_chip ? (r.used_in_enrollment ? "同一顆晶片（註冊用過的開機）" : "同一顆晶片、沒用過的開機") : "別顆晶片冒充";
+  v.innerHTML = (r.ok ? "ACCEPT：金鑰重建成功" : "REJECT：金鑰對不上") + `<small style="display:block;font-size:.85rem;font-weight:400">${who}${r.noise ? "，另外翻轉 " + Math.round(r.noise * 100) + "%" : ""}</small>`;
+  $("chipNums").innerHTML =
+    `<dt>選用的 2,816 位元錯幾個</dt><dd>${r.selected_errors.toLocaleString()}（${pct(r.selected_errors / r.selected_total)}）</dd>` +
+    `<dt>整條 655,360 位元差多少</dt><dd>${pct(r.full_diff)}</dd>` +
+    `<dt>256 個金鑰位元</dt><dd><span style="color:var(--green)">${r.agree} 一致</span> · <span style="color:var(--amber)">${r.rescued} 救回</span> · <span style="color:var(--red)">${r.wrong} 錯</span></dd>` +
+    `<dt>重建出的金鑰指紋</dt><dd class="match ${r.fp_rebuilt === r.fp_registered ? "ok" : "bad"}">${esc(r.fp_rebuilt)} ${r.fp_rebuilt === r.fp_registered ? "＝" : "≠"} 登錄 ${esc(r.fp_registered)}</dd>` +
+    `<dt>HMAC 驗證</dt><dd style="font-weight:400">${esc(r.message)}</dd>`;
+}
+function histRender() {
+  $("histBody").innerHTML = CHIP.hist.slice(0, 50).map(h =>
+    `<tr><td>${h.n}</td><td>${chipName(h.chip)}${h.same_chip ? "" : " <span style='color:var(--red)'>別顆</span>"}</td><td>${h.boot + 1}${h.used_in_enrollment ? "*" : ""}</td>` +
+    `<td>${Math.round(h.noise * 100)}%</td><td>${h.selected_errors}</td><td>${pct(h.full_diff)}</td>` +
+    `<td class="${h.ok ? "ok" : "bad"}">${h.ok ? "通過" : "拒絕"}</td></tr>`).join("") ||
+    `<tr><td colspan="7" class="muted">每次認證會記在這裡，方便比較同一顆和別顆晶片</td></tr>`;
+}
+histRender();
+document.querySelector('[data-view="viewChip"]').addEventListener("click", chipInit);
 
 init(); connect(); labInit();
 </script>
