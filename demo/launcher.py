@@ -137,7 +137,7 @@ TOUR: list[Step] = [
     Step("換晶片：偷到 helper data 也沒用，金鑰綁在晶片上。", [("device", ["x"])], busy=6, dwell=18, needs_other_chip=True),
     Step("正常設備依然通過。", [("device", [""])], busy=6, dwell=12),
     Step("換評審動手：切到上方「攻擊實驗室」。", [("hacker", ["g admin"])], busy=4, dwell=16, auto_only=True),
-    Step("所有攻擊都被擋下，正常設備每次都通過。", dwell=10),
+    Step("所有攻擊都被擋下，正常設備每次都通過。", [("device", [""])], busy=6, dwell=10),
 ]
 
 

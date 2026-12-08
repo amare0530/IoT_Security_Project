@@ -215,6 +215,51 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 .hist td{padding:.18rem .4rem;border-top:1px solid #eef0f3;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hist td.ok{color:var(--green);font-weight:700}.hist td.bad{color:var(--red);font-weight:700}
 .hist tr:first-child td{background:#fffbe9}
+/* ---- key walkthrough ---- */
+.kw{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:.8rem;padding:.7rem 1rem;height:calc(100vh - 6.7rem)}
+.kw-side{display:flex;flex-direction:column;gap:.5rem;min-height:0}
+.kw-steps{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:0}
+.kw-steps h4{margin:.5rem 0 .2rem;font-size:.78rem;color:var(--faint);letter-spacing:.04em}
+.kw-steps button{display:flex;gap:.45rem;width:100%;text-align:left;border:0;background:none;padding:.3rem .45rem;border-radius:.4rem;font-size:.92rem;color:var(--muted)}
+.kw-steps button b{font:700 .8rem var(--mono);color:var(--faint);min-width:1.8rem}
+.kw-steps button.on{background:var(--bluebg);color:var(--ink);font-weight:700}.kw-steps button.on b{color:var(--blue)}
+.kw-steps button.done{color:var(--ink)}
+.kw-steps button:disabled{opacity:.45;cursor:default}
+.kw-main{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.55rem;min-width:0;min-height:0}
+.kw-bar{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:.6rem;padding:.45rem .7rem;font-size:.9rem}
+.kw-bar .sep{width:1px;align-self:stretch;background:var(--line)}
+.kw-bar .grow{flex:1}
+.kw-head{background:#fff;border:1px solid var(--line);border-radius:.6rem;padding:.55rem .9rem}
+.kw-head .no{font:700 .85rem var(--mono);color:var(--blue)}
+.kw-head h2{margin:.05rem 0 .15rem;font-size:1.45rem}
+.kgrid span.ex{outline:2px solid var(--blue)}
+.kw-head p{margin:0;font-size:1.05rem;color:var(--muted)}
+.kw-head code{font-family:var(--mono);color:var(--faint);font-size:.8rem}
+.kw-stage{background:#fff;border:1px solid var(--line);border-radius:.6rem;padding:.7rem .9rem;overflow:auto;min-height:0}
+.brow{display:flex;align-items:center;gap:.6rem;margin:.18rem 0;white-space:nowrap}
+.brow>label{width:9.5rem;flex:none;text-align:right;color:var(--muted);font-size:.9rem}
+.brow>label b{color:var(--ink)}
+.bits{font-family:var(--mono);font-size:1rem;display:flex;flex-wrap:nowrap}
+.bits span{display:inline-block;width:1.45em;text-align:center;margin:1px;border-radius:3px;background:#f3f5f8;line-height:1.55}
+.bits span.v1{background:#dbe6fb;color:#0b2e73}
+.bits span.flip{background:var(--amberbg);color:var(--amber);font-weight:800;outline:1px solid #e8a317}
+.bits span.err{background:var(--redbg);color:var(--red);font-weight:800;outline:1px solid var(--redcell)}
+.bits span.gap{width:.7em;background:none}
+.bits span.dim{opacity:.5}
+.kw-note{margin:.6rem 0 0;color:var(--muted);font-size:.95rem}
+.kw-note b{color:var(--ink)}
+.bigmono{font:700 1.15rem var(--mono);word-break:break-all;background:#f3f5f8;border-radius:.4rem;padding:.4rem .6rem;display:inline-block}
+.kgrid{display:grid;grid-template-columns:repeat(32,1.45em);gap:2px;font:.85rem var(--mono)}
+.kgrid span{text-align:center;border-radius:2px;background:#f3f5f8;line-height:1.5}
+.kgrid span.v1{background:#dbe6fb;color:#0b2e73}
+.kgrid span.y{background:var(--amberbg);color:var(--amber);font-weight:800}
+.kgrid span.r{background:var(--redbg);color:var(--red);font-weight:800}
+.vote{display:inline-flex;gap:.8rem;align-items:center;font-size:1.05rem;margin:.2rem 0}
+.vote b{font:800 1.3rem var(--mono)}
+.arrow{color:var(--faint);font-size:1.3rem}
+.eq{display:grid;grid-template-columns:auto 1fr;gap:.35rem .8rem;align-items:center}
+.eq dt{color:var(--muted);text-align:right}.eq dd{margin:0}
+#kwHeat{width:100%;height:clamp(6rem,24vh,12rem);border-radius:.3rem;background:#f3f5f8;display:block}
 @media (max-width:1100px){header h1{font-size:1.05rem}.data{font-size:.78rem}.role-note{display:none}.caption{font-size:1.25rem}}
 @media (max-width:860px){main{grid-template-columns:1fr}.tour{grid-template-columns:1fr}}
 </style>
@@ -231,12 +276,38 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 </header>
 
 <nav class="tabs" role="tablist">
-  <button class="on" data-view="viewTour" role="tab">現場導覽</button>
+  <button class="on" data-view="viewKey" role="tab">金鑰怎麼產生</button>
+  <button data-view="viewTour" role="tab">現場導覽</button>
   <button data-view="viewLab" role="tab">攻擊實驗室</button>
   <button data-view="viewChip" role="tab">晶片實驗室</button>
 </nav>
 
-<div class="view" id="viewTour">
+<div class="view" id="viewKey">
+  <div class="kw">
+    <aside class="kw-side">
+      <ol class="kw-steps" id="kwSteps"></ol>
+      <div class="muted" style="font-size:.8rem">鍵盤 → 或 Enter 下一步，← 上一步</div>
+    </aside>
+    <section class="kw-main">
+      <div class="kw-bar">
+        <span>註冊</span><select id="kwChip"></select>
+        <button class="primary" id="kwEnroll" disabled>註冊這顆</button>
+        <span class="sep"></span>
+        <span>認證用</span><select id="kwAuthChip"></select><select id="kwBoot"></select>
+        <span>雜訊</span><input type="range" id="kwNoise" min="0" max="30" step="1" value="0" style="width:7rem;accent-color:var(--blue)"><b id="kwNoiseVal" class="mono">0%</b>
+        <span class="grow"></span>
+        <span class="muted" id="kwSrc"></span>
+      </div>
+      <div class="kw-head" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem;align-items:center">
+        <div><div class="no" id="kwNo"></div><h2 id="kwTitle">載入中…</h2><p id="kwSay"></p><code id="kwWhere"></code></div>
+        <div style="display:flex;gap:.5rem"><button id="kwPrev">◀</button><button class="primary" id="kwNext" style="padding:.7rem 1.4rem;font-size:1.1rem">下一步 ▶<small style="display:block;font-weight:400;font-size:.7rem">或按 →</small></button></div>
+      </div>
+      <div class="kw-stage" id="kwStage"></div>
+    </section>
+  </div>
+</div>
+
+<div class="view" id="viewTour" hidden>
 <section class="tour" aria-live="polite">
   <div><div class="stepno" id="stepno">準備開始</div><div class="dots" id="dots"></div></div>
   <div><div class="caption" id="caption">正在啟動三個程式…</div><div class="notice" id="notice"></div></div>
@@ -474,6 +545,7 @@ const handlers = {
     $("caption").textContent = e.caption;
     $("notice").textContent = e.notice || "";
     $("autoBtn").textContent = "自動播放：" + (e.auto ? "開" : "關");
+    if (e.auto && view !== "viewTour" && !window.autoShown) { window.autoShown = true; document.querySelector('[data-view="viewTour"]').click(); }
     busyUntil = Date.now() + (e.busy_for || 0) * 1000;
     refreshNext();
   },
@@ -652,7 +724,7 @@ document.querySelectorAll("[data-raw]").forEach(b => b.onclick = () => {
 setInterval(() => { const s = Math.max(0, Math.floor((Date.now() - startedAt) / 1000)); $("timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }, 500);
 
 // ---------------- tabs ----------------
-let view = "viewTour";
+let view = "viewKey";
 document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
   view = b.dataset.view;
   document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x === b));
@@ -815,9 +887,9 @@ function bootsRender() {
   }).join("");
   document.querySelectorAll("[data-boot]").forEach(b => b.onclick = () => { CHIP.boot = +b.dataset.boot; bootsRender(); chipAuth(true); });
 }
-function heatDraw(e) {
+function heatDraw(e, canvas) {
   // one 4x4 block per 64-bit cell; colour = share of stable bits, scaled to this chip's own range
-  const cv = $("heat"), ctx = cv.getContext("2d"), rows = e.rows, cols = e.cells_per_row, S = 4;
+  const cv = canvas || $("heat"), ctx = cv.getContext("2d"), rows = e.rows, cols = e.cells_per_row, S = 4;
   cv.width = rows * S; cv.height = cols * S;
   const det = new Set(e.summary.deterministic_rows);
   const vals = [];
@@ -866,18 +938,21 @@ $("enrollBtn").onclick = async () => {
     CHIP.boot = CHIP.info.chips[j.chip].times.length - 1;   // a boot not used in enrollment
     CHIP.hist = []; CHIP.n = 0; histRender();
     bootsRender();
+    KW.auth = null; KW.authChip = j.chip; KW.boot = CHIP.boot; KW.step = 0;
+    $("kwChip").value = j.chip; $("kwAuthChip").value = j.chip; kwBootOptions(); kwAuth();
     CHIP.busy = false; await chipAuth(true);
   } catch (err) { $("enrollSteps").innerHTML = `<li style="color:var(--red)">${esc(err.message)}</li>`; }
   finally { CHIP.busy = false; $("enrollBtn").disabled = false; chipListRender(); }
 };
-$("authChip").onchange = () => { CHIP.authChip = +$("authChip").value; bootsRender(); if (CHIP.boot !== null) chipAuth(true); };
+$("authChip").onchange = () => { CHIP.authChip = +$("authChip").value; CHIP.boot = null; bootsRender(); };
 $("noise").oninput = () => {
   $("noiseVal").textContent = $("noise").value + "%";
   clearTimeout(CHIP.timer); CHIP.timer = setTimeout(() => chipAuth(false), 120);
 };
 $("noise").onchange = () => { clearTimeout(CHIP.timer); chipAuth(true); };
 async function chipAuth(record) {
-  if (!CHIP.enrolled || CHIP.boot === null || CHIP.busy) return;
+  if (!CHIP.enrolled || CHIP.boot === null) return;
+  if (CHIP.busy) { CHIP.again = CHIP.again || record || "redo"; return; }   // run once more when free
   CHIP.busy = true;
   try {
     const res = await post("/api/chips/auth", {chip: CHIP.authChip, boot: CHIP.boot, noise: +$("noise").value / 100});
@@ -886,7 +961,10 @@ async function chipAuth(record) {
     chipShowAuth(r);
     if (record) { CHIP.hist.unshift({...r, n: ++CHIP.n}); histRender(); }
   } catch (err) { $("chipVerdict").className = "verdict bad"; $("chipVerdict").textContent = err.message; }
-  finally { CHIP.busy = false; }
+  finally {
+    CHIP.busy = false;
+    if (CHIP.again) { const rec = CHIP.again === true; CHIP.again = false; chipAuth(rec); }
+  }
 }
 function chipShowAuth(r) {
   const cells = $("chipGrid").children;
@@ -912,7 +990,172 @@ function histRender() {
 histRender();
 document.querySelector('[data-view="viewChip"]').addEventListener("click", chipInit);
 
+// ---------------- key walkthrough ----------------
+const KW = {step: 0, auth: null, chip: 0, authChip: 0, boot: 0, busy: false, again: false};
+const kwBits = (arr, cls) => '<div class="bits">' + arr.map((b, i) =>
+  (i && i % 11 === 0 && arr.length === 22 ? '<span class="gap"></span>' : "") +
+  `<span class="${b ? "v1" : ""} ${cls ? cls(i) || "" : ""}">${b}</span>`).join("") + "</div>";
+const row = (label, html) => `<div class="brow"><label>${label}</label>${html}</div>`;
+const kgrid = (bits, cls) => '<div class="kgrid">' + bits.map((b, i) => `<span class="${b ? "v1" : ""} ${cls ? cls(i) : ""}">${b}</span>`).join("") + "</div>";
+function kwW() { return CHIP.enrolled && CHIP.enrolled.walk; }
+const KW_STEPS = [
+  {grp: "註冊：出廠時做一次", title: "讀 SRAM 開機值",
+   say: w => `同一顆晶片開機 ${w.boots.length} 次。大部分位元每次都一樣，少數會跳動（黃色）。這裡是第 ${w.boot_row} 列第 ${w.boot_col}–${w.boot_col + w.stability.length - 1} 位元，整塊共 655,360 個。`,
+   where: "demo/chips/chips.npz ← 公開資料集 crps.csv",
+   draw: w => {
+     const moving = w.stability.map(s => s < 1);
+     return w.boots.map((b, i) => row(`開機 ${i + 1}`, kwBits(b, j => moving[j] ? "flip" : ""))).join("") +
+       row("穩定度", '<div class="bits">' + w.stability.map(s => `<span class="${s < 1 ? "flip" : ""}" style="font-size:.62rem">${s === 1 ? "1" : s.toFixed(2).slice(1)}</span>`).join("") + "</div>");
+   }},
+  {grp: "", title: "算穩定度、挑出 2,816 個位元",
+   say: w => "每個位元算 7 次裡有幾成相同；≥ 90% 算穩定。再排除每顆晶片都一樣的 14 列，從剩下的穩定位元挑 2,816 個（藍點）。",
+   where: "analysis/stability_analysis.py compute_stability_per_uid → puf/selection.py select_balanced_positions",
+   draw: () => '<canvas id="kwHeat" width="640" height="256"></canvas><div class="heat-axis"><span>SRAM 第 0 列</span><span>← 160 列，每格 64 位元；紅＝不穩多、綠＝穩定多、灰＝排除的列、藍點＝挑中 →</span><span>第 159 列</span></div><dl class="funnel" id="kwFunnel" style="margin-top:.5rem;max-width:34rem"></dl>',
+   after: () => { heatDraw(CHIP.enrolled, $("kwHeat")); $("kwFunnel").innerHTML = $("funnel").innerHTML; }},
+  {grp: "", title: "取出秘密 R",
+   say: w => `挑中的位元在這次註冊的值叫 R，只有這顆晶片開機才讀得到。每個金鑰位元用 11 個位置，刻意分散在整塊 SRAM（看列號）。這裡舉金鑰第 ${w.groups[0] + 1}、第 ${w.groups[1] + 1} 位元用的 22 個。`,
+   where: "helper['stable_indices']",
+   draw: w => row("位置（列）", '<div class="bits">' + w.positions.map((p, i) => (i && i % 11 === 0 ? '<span class="gap"></span>' : "") + `<span style="font-size:.6rem">${p[0]}</span>`).join("") + "</div>") +
+     row("<b>R</b>（秘密）", kwBits(w.R))},
+  {grp: "", title: "產生隨機金鑰 k（256 位元）",
+   say: () => "金鑰不是從 SRAM 算出來的，而是註冊時用亂數產生。SRAM 的工作是把它「藏」起來，讓只有這顆晶片能找回來。",
+   where: "puf/fuzzy_extractor.py _generate_key_bits（secrets.token_bytes）",
+   draw: w => kgrid(w.key_bits, i => w.groups.includes(i) ? "ex" : "") + `<p class="kw-note">藍框是等一下舉例的兩個位元。寫成十六進位：</p><div class="bigmono">${w.key_input_hex}</div>`},
+  {grp: "", title: "重複碼：每個位元複製 11 份 → C",
+   say: w => `k 的第 ${w.groups[0] + 1} 位元是 ${w.key_bits[w.groups[0]]}、第 ${w.groups[1] + 1} 位元是 ${w.key_bits[w.groups[1]]}，各複製 11 份。之後就算有幾份讀錯，多數決還是能投回原本的值。`,
+   where: "np.repeat(key_bits, 11)",
+   draw: w => row("k", '<div class="bits">' + w.groups.map((g, i) => (i ? '<span class="gap"></span>' : "") + `<span class="${w.key_bits[g] ? "v1" : ""}" style="width:${11 * 1.45 + 20 * 0.07}em">${w.key_bits[g]}</span>`).join("") + "</div>") + row("<b>C</b>", kwBits(w.C))},
+  {grp: "", title: "Helper data：W = C ⊕ R",
+   say: () => "C 和 R 逐位元 XOR 得到 W。W 可以公開存放：沒有 R 就算不回 C，也就看不出 k。設備上只留 W，不留金鑰。",
+   where: "puf/fuzzy_extractor.py FuzzyExtractor.gen：W = C ^ R",
+   draw: w => row("C", kwBits(w.C)) + row("⊕ R", kwBits(w.R)) + row("<b>＝ W</b>（公開）", kwBits(w.W)) +
+     `<p class="kw-note">整份 helper data 共 <b>${w.helper_bits.toLocaleString()}</b> 位元。</p>`},
+  {grp: "", title: "HMAC 金鑰：K = SHA-256(k ‖ UID) 取前 16 bytes",
+   say: () => "k 加上設備 UID 做 SHA-256，取前 128 位元當 HMAC 金鑰 K。伺服器登錄 K；設備把 k 和 K 都丟掉。",
+   where: "puf/fuzzy_extractor.py _bits_to_key",
+   draw: w => `<dl class="eq"><dt>k</dt><dd class="mono">${w.key_input_hex}</dd><dt>UID</dt><dd class="mono">${esc(w.uid)}</dd>` +
+     `<dt>SHA-256 → 前 16 bytes</dt><dd><span class="bigmono">K = ${w.key_hex}</span></dd>` +
+     `<dt>伺服器</dt><dd>登錄 K（指紋 <b class="mono">${esc(CHIP.enrolled.fingerprint)}</b>）</dd><dt>設備</dt><dd>只留 W，k 與 K 用完即丟</dd></dl>`},
+  {grp: "認證：每次開機", title: "重新開機，讀到 R′",
+   say: (w, a) => `${kwWho(a)}。讀出同樣 22 個位置的值 R′，紅色是和註冊時 R 不一樣的位元。`,
+   where: "SRAM 開機值（換開機、換晶片、加雜訊都在上方）", auth: true,
+   draw: (w, a) => row("R（註冊時）", kwBits(w.R)) + row("<b>R′</b>（這次）", kwBits(a.walk.R2, i => a.walk.R2[i] !== w.R[i] ? "err" : "")) + kwErrNote(a)},
+  {grp: "", title: "用 W 解開：C′ = W ⊕ R′",
+   say: () => "把公開的 W 和這次的 R′ 做 XOR。R′ 和 R 一樣的地方會還原出 C，不一樣的地方會錯（紅色）。",
+   where: "puf/fuzzy_extractor.py FuzzyExtractor.rep", auth: true,
+   draw: (w, a) => row("W", kwBits(w.W)) + row("⊕ R′", kwBits(a.walk.R2, i => a.walk.R2[i] !== w.R[i] ? "err" : "")) +
+     row("<b>＝ C′</b>", kwBits(a.walk.C2, i => a.walk.C2[i] !== w.C[i] ? "err" : "")) + row("原本的 C", kwBits(w.C, () => "dim"))},
+  {grp: "", title: "11 票多數決 → k′",
+   say: () => "每 11 個投一次票，多的那個就是這個金鑰位元。只要錯不超過 5 個，就能投回原本的值。",
+   where: "FuzzyExtractor._majority_vote_with_params", auth: true,
+   draw: (w, a) => a.walk.ones.map((n, g) => {
+       const k = w.groups[g], bit = n > 5 ? 1 : 0, ok = bit === w.key_bits[k];
+       return `<div class="vote">第 ${k + 1} 位元：<span>1 有 <b>${n}</b> 票、0 有 <b>${11 - n}</b> 票</span><span class="arrow">→</span><b style="color:${ok ? "var(--green)" : "var(--red)"}">${bit}</b>${ok ? "" : '<span style="color:var(--red)">（錯了）</span>'}</div>`;
+     }).join("<br>") + '<p class="kw-note">256 個位元全部投完（黃＝有錯但救回，紅＝投錯）：</p>' +
+     kgrid(a.walk.key_bits, i => a.votes[i] === 11 ? "" : a.votes[i] > 5 ? "y" : "r")},
+  {grp: "", title: "重算 K′ = SHA-256(k′ ‖ UID)",
+   say: a => "用投出來的 k′ 照註冊時的方法算一次。k′ 只要錯一個位元，SHA-256 的結果就會完全不同。", auth: true,
+   where: "puf/fuzzy_extractor.py _bits_to_key",
+   draw: (w, a) => { const same = a.walk.key_hex === w.key_hex;
+     return `<dl class="eq"><dt>這次重建 K′</dt><dd><span class="bigmono" style="color:${same ? "var(--green)" : "var(--red)"}">${a.walk.key_hex}</span></dd>` +
+       `<dt>註冊時的 K</dt><dd><span class="bigmono">${w.key_hex}</span></dd><dt></dt><dd class="match ${same ? "ok" : "bad"}">${same ? "完全相同：金鑰從來沒有存在設備上，卻重建出同一把" : "不同：這次開機重建不出原本的金鑰"}</dd></dl>`; }},
+  {grp: "", title: "HMAC 認證：伺服器出題、設備簽章",
+   say: () => "伺服器送一個隨機 nonce；設備用 K′ 算 HMAC 回傳。伺服器用登錄的 K 算一次，相同才放行。網路上只有 nonce 和簽章，沒有金鑰。",
+   where: "auth/hmac_auth.py PUFAuthenticator", auth: true,
+   draw: (w, a) => { const same = a.walk.tag_device === a.walk.tag_server;
+     return `<dl class="eq"><dt>nonce</dt><dd class="mono">${a.walk.nonce}</dd><dt>timestamp</dt><dd class="mono">${a.walk.timestamp}</dd>` +
+       `<dt>設備：HMAC(K′, …)</dt><dd class="mono" style="color:${same ? "var(--green)" : "var(--red)"}">${a.walk.tag_device}</dd>` +
+       `<dt>伺服器：HMAC(K, …)</dt><dd class="mono">${a.walk.tag_server}</dd></dl>` +
+       `<div class="verdict ${a.ok ? "ok" : "bad"}" style="margin-top:.7rem">${a.ok ? "ACCEPT：設備身分確認" : "REJECT：簽章不符"}<small style="display:block;font-size:.85rem;font-weight:400">${esc(a.message)}</small></div>`; }},
+];
+function kwWho(a) {
+  if (!a.same_chip) return `換成${chipName(a.chip)}冒充${chipName(CHIP.enrolled.chip)}`;
+  return `${chipName(a.chip)} 的第 ${a.boot + 1} 次開機（${a.used_in_enrollment ? "註冊時用過" : "註冊時沒用過"}）` + (a.noise ? `，另外翻轉 ${Math.round(a.noise * 100)}% 位元` : "");
+}
+function kwErrNote(a) {
+  return `<p class="kw-note">選用的 2,816 個位元裡，這次有 <b>${a.selected_errors.toLocaleString()}</b> 個和註冊時不同（${pct(a.selected_errors / a.selected_total)}）；整塊 655,360 位元差 <b>${pct(a.full_diff)}</b>。</p>`;
+}
+function kwRender() {
+  const w = kwW();
+  $("kwSteps").innerHTML = KW_STEPS.map((s, i) => (s.grp ? `<h4>${s.grp}</h4>` : "") +
+    `<li><button data-kw="${i}" class="${i === KW.step ? "on" : i < KW.step ? "done" : ""}" ${w ? "" : "disabled"}><b>${String(i + 1).padStart(2, "0")}</b>${s.title}</button></li>`).join("");
+  document.querySelectorAll("[data-kw]").forEach(b => b.onclick = () => kwGo(+b.dataset.kw));
+  $("kwPrev").disabled = !w || KW.step === 0;
+  $("kwNext").disabled = !w || KW.step === KW_STEPS.length - 1;
+  if (!w) {
+    $("kwNo").textContent = ""; $("kwTitle").textContent = "先選一顆晶片，按「註冊這顆」";
+    $("kwSay").textContent = "用公開資料集裡這顆晶片的真實開機值，一步一步看金鑰怎麼產生、怎麼在下次開機時找回來。";
+    $("kwWhere").textContent = ""; $("kwStage").innerHTML = ""; return;
+  }
+  const s = KW_STEPS[KW.step], a = KW.auth;
+  $("kwNo").textContent = `步驟 ${KW.step + 1} / ${KW_STEPS.length}`;
+  $("kwTitle").textContent = s.title;
+  $("kwWhere").textContent = "程式：" + s.where;
+  if (s.auth && !a) { $("kwSay").textContent = "認證中…"; $("kwStage").innerHTML = ""; return; }
+  $("kwSay").textContent = s.say(w, a);
+  $("kwStage").innerHTML = s.draw(w, a);
+  if (s.after) s.after();
+}
+function kwGo(i) { KW.step = Math.max(0, Math.min(KW_STEPS.length - 1, i)); kwRender(); }
+async function kwAuth() {
+  if (!CHIP.enrolled) return;
+  if (KW.busy) { KW.again = true; return; }
+  KW.busy = true;
+  try {
+    const res = await post("/api/chips/auth", {chip: KW.authChip, boot: KW.boot, noise: +$("kwNoise").value / 100});
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.error || "認證失敗");
+    KW.auth = r; kwRender();
+  } catch (err) { $("kwSay").textContent = err.message; }
+  finally { KW.busy = false; if (KW.again) { KW.again = false; kwAuth(); } }
+}
+function kwBootOptions() {
+  const info = CHIP.info, mine = CHIP.enrolled && KW.authChip === CHIP.enrolled.chip;
+  $("kwBoot").innerHTML = info.chips[KW.authChip].times.map((t, b) =>
+    `<option value="${b}">開機 ${b + 1}${mine ? (b < info.train_boots ? "（註冊用過）" : "（沒用過）") : ""}</option>`).join("");
+  $("kwBoot").value = KW.boot;
+}
+async function kwInit() {
+  await chipInit();
+  const info = CHIP.info;
+  if (!$("kwChip").options.length) {
+    const opts = info.chips.map((c, i) => `<option value="${i}">${chipName(i)}  ${esc(shortUid(c.uid))}</option>`).join("");
+    $("kwChip").innerHTML = opts; $("kwAuthChip").innerHTML = opts;
+    $("kwSrc").textContent = info.synthetic ? "合成排練資料" : "公開資料集";
+    $("kwSrc").style.color = info.synthetic ? "var(--amber)" : "";
+    $("kwEnroll").disabled = false;
+  }
+  if (CHIP.enrolled && !KW.auth) { KW.authChip = CHIP.enrolled.chip; KW.boot = info.chips[KW.authChip].times.length - 1; $("kwAuthChip").value = KW.authChip; kwBootOptions(); kwAuth(); }
+  kwRender();
+}
+$("kwEnroll").onclick = async () => {
+  $("kwEnroll").disabled = true; $("kwEnroll").textContent = "計算中…";
+  $("kwTitle").textContent = "註冊中：讀 7 次開機、算 655,360 個位元的穩定度…"; $("kwStage").innerHTML = "";
+  try {
+    const res = await post("/api/chips/enroll", {chip: +$("kwChip").value});
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || "註冊失敗");
+    chipShowEnroll(j);
+    CHIP.hist = []; CHIP.n = 0; histRender(); CHIP.authChip = j.chip; CHIP.boot = null; bootsRender();
+    KW.authChip = j.chip; KW.boot = CHIP.info.chips[j.chip].times.length - 1; KW.auth = null;
+    $("kwAuthChip").value = j.chip; kwBootOptions(); KW.step = 0; kwRender(); kwAuth();
+  } catch (err) { $("kwTitle").textContent = err.message; }
+  finally { $("kwEnroll").disabled = false; $("kwEnroll").textContent = "註冊這顆"; }
+};
+$("kwAuthChip").onchange = () => { KW.authChip = +$("kwAuthChip").value; KW.boot = CHIP.info.chips[KW.authChip].times.length - 1; kwBootOptions(); kwAuth(); };
+$("kwBoot").onchange = () => { KW.boot = +$("kwBoot").value; kwAuth(); };
+$("kwNoise").oninput = () => { $("kwNoiseVal").textContent = $("kwNoise").value + "%"; kwAuth(); };
+$("kwPrev").onclick = () => kwGo(KW.step - 1);
+$("kwNext").onclick = () => kwGo(KW.step + 1);
+document.addEventListener("keydown", ev => {
+  if (view !== "viewKey" || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+  if (ev.key === "ArrowRight" || (ev.key === "Enter" && document.activeElement.tagName !== "BUTTON")) { ev.preventDefault(); kwGo(KW.step + 1); }
+  if (ev.key === "ArrowLeft") { ev.preventDefault(); kwGo(KW.step - 1); }
+});
+document.querySelector('[data-view="viewKey"]').addEventListener("click", kwInit);
+
 init(); connect(); labInit();
+kwInit();
 </script>
 </body>
 </html>

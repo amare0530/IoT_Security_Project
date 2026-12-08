@@ -37,6 +37,7 @@ CELLS_PER_ROW = 64                      # heat map: 160 x 64 cells of 64 bits
 KEY_BITS, REPETITION = 256, 11
 THRESHOLD = 0.90
 MAX_NOISE = 0.30
+WINDOW = 32                             # boot bits shown side by side
 
 
 def fingerprint(key: bytes) -> str:
@@ -167,12 +168,22 @@ class ChipLab:
         helper = reorder_helper_data(golden, key, helper, "round_robin")
         step("產生金鑰與 helper data", "puf/fuzzy_extractor.py FuzzyExtractor.gen")
 
+        idx = np.asarray(helper["stable_indices"], dtype=np.int64)
+        w = np.asarray(helper["W"], dtype=np.uint8)
+        r_bits = golden[idx]
+        codeword = w ^ r_bits                       # = C, since R is the enrolled golden
+        key_bits = codeword[::REPETITION]
+        assert FuzzyExtractor._bits_to_key(key_bits, uid) == key
+        walk = self._walkthrough(c, chip, training, stability, idx, r_bits, codeword, w,
+                                 key_bits, key, helper)
+
         det_bits = sum(int(stable[r * BITS_PER_ROW:(r + 1) * BITS_PER_ROW].sum())
                        for r in c.deterministic_rows)
         cells = stable.reshape(ROWS, CELLS_PER_ROW, -1).sum(axis=2)
         chosen = mask.reshape(ROWS, CELLS_PER_ROW, -1).sum(axis=2)
         self.enrolled = {
             "chip": chip, "uid": uid, "key": key, "helper": helper, "golden": golden,
+            "walk": walk,
             "summary": {
                 "total": TOTAL_BITS,
                 "stable": int(stable.sum()),
@@ -192,7 +203,53 @@ class ChipLab:
         e = self.enrolled
         return {"chip": e["chip"], "uid": e["uid"], "fingerprint": fingerprint(e["key"]),
                 "summary": e["summary"], "cells": e["cells"], "chosen": e["chosen"],
-                "steps": e["steps"], "cells_per_row": CELLS_PER_ROW, "rows": ROWS}
+                "steps": e["steps"], "cells_per_row": CELLS_PER_ROW, "rows": ROWS,
+                "walk": e["walk"]}
+
+    @staticmethod
+    def example_groups(key_bits: np.ndarray) -> list[int]:
+        """Key bit 0 plus the first key bit with the other value, so C is not all one value."""
+        other = np.flatnonzero(key_bits != key_bits[0])
+        return [0, int(other[0]) if len(other) else 1]
+
+    @staticmethod
+    def _walkthrough(c: ChipSet, chip: int, training: np.ndarray, stability: np.ndarray,
+                     idx: np.ndarray, r_bits: np.ndarray, codeword: np.ndarray,
+                     w: np.ndarray, key_bits: np.ndarray, key: bytes, helper: dict) -> dict:
+        """Real values at each enrollment stage, for the step-by-step page."""
+        # a 48-bit stretch of one row where a few bits change between boots
+        flips = stability < 1.0
+        window = None
+        for start in range(0, TOTAL_BITS - WINDOW, WINDOW):
+            row = start // BITS_PER_ROW
+            if row in c.deterministic_rows:
+                continue
+            n = int(flips[start:start + WINDOW].sum())
+            if 3 <= n <= 8:
+                window = start
+                break
+        if window is None:
+            window = int(np.argmax(flips)) // WINDOW * WINDOW
+        sl = slice(window, window + WINDOW)
+        groups = ChipLab.example_groups(key_bits)
+        pick = np.concatenate([np.arange(g * REPETITION, (g + 1) * REPETITION) for g in groups])
+        return {
+            "boots": training[:, sl].astype(int).tolist(),
+            "boot_row": window // BITS_PER_ROW,
+            "boot_col": window % BITS_PER_ROW,
+            "stability": [round(float(x), 2) for x in stability[sl]],
+            "positions": [[int(i) // BITS_PER_ROW, int(i) % BITS_PER_ROW] for i in idx[pick]],
+            "R": r_bits[pick].astype(int).tolist(),
+            "C": codeword[pick].astype(int).tolist(),
+            "W": w[pick].astype(int).tolist(),
+            "key_bits": key_bits.astype(int).tolist(),
+            "key_input_hex": np.packbits(key_bits).tobytes().hex(),
+            "uid": helper["uid"],
+            "key_hex": key.hex(),
+            "helper_bits": int(len(w)),
+            "repetition": REPETITION,
+            "groups": groups,
+        }
 
     # -- authentication ---------------------------------------------------------
     def authenticate(self, chip: int, boot: int, noise: float = 0.0) -> dict:
@@ -223,6 +280,20 @@ class ChipLab:
         tag = auth.generate_response(rebuilt, e["uid"], challenge)
         ok, message = auth.verify_response(e["key"], e["uid"], challenge, tag)
 
+        expected = auth.generate_response(e["key"], e["uid"], challenge)
+        groups = e["walk"]["groups"]
+        pick = np.concatenate([np.arange(g * REPETITION, (g + 1) * REPETITION) for g in groups])
+        r_new = response[idx[pick]]
+        rebuilt_bits = (codeword.sum(axis=1) > REPETITION // 2).astype(int)
+        walk = {
+            "R2": r_new.astype(int).tolist(),
+            "C2": (w[pick] ^ r_new).astype(int).tolist(),
+            "ones": codeword.sum(axis=1)[groups].astype(int).tolist(),
+            "key_bits": rebuilt_bits.tolist(),
+            "key_hex": rebuilt.hex(),
+            "nonce": challenge["nonce"], "timestamp": challenge["timestamp"],
+            "tag_device": tag, "tag_server": expected,
+        }
         sel_err = int(np.count_nonzero(response[idx] != golden[idx]))
         return {
             "ok": bool(ok), "message": message,
@@ -238,4 +309,5 @@ class ChipLab:
             "wrong": int(np.count_nonzero(votes <= REPETITION // 2)),
             "fp_registered": fingerprint(e["key"]), "fp_rebuilt": fingerprint(rebuilt),
             "nonce": challenge["nonce"], "hmac": tag,
+            "walk": walk,
         }

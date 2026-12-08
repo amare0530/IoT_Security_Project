@@ -72,3 +72,20 @@ def test_export_script_round_trip(tmp_path: Path) -> None:
     assert chips.uids[0] == "other-b" and len(chips.uids) == 3
     assert chips.packed.shape == (3, 9, 81_920)
     assert chips.device_count == 3
+
+
+def test_walkthrough_values_are_consistent(lab: ChipLab) -> None:
+    w = lab.enrolled["walk"]
+    g0, g1 = w["groups"]
+    assert w["key_bits"][g0] != w["key_bits"][g1]          # one 0-bit and one 1-bit example
+    c, r, wv = (np.asarray(w[k]) for k in ("C", "R", "W"))
+    assert len(c) == 22 and np.array_equal(c ^ r, wv)       # W = C xor R, as shown on screen
+    assert np.array_equal(c[:11], np.full(11, w["key_bits"][g0]))
+    assert bytes.fromhex(w["key_hex"]) == lab.enrolled["key"]
+    assert len(w["boots"]) == 7 and len(w["boots"][0]) == len(w["stability"]) == 32
+
+    a = lab.authenticate(0, 8)["walk"]
+    assert np.array_equal(np.asarray(a["C2"]), wv ^ np.asarray(a["R2"]))
+    assert a["key_hex"] == w["key_hex"] and a["tag_device"] == a["tag_server"]
+    bad = lab.authenticate(1, 8)["walk"]
+    assert bad["key_hex"] != w["key_hex"] and bad["tag_device"] != bad["tag_server"]
