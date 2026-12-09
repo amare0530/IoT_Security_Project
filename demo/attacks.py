@@ -19,13 +19,9 @@ from typing import Callable
 import numpy as np
 import paho.mqtt.client as mqtt
 
-from auth.hmac_auth import PUFAuthenticator
 from puf.fuzzy_extractor import FuzzyExtractor
 
 CONTROL_TOPIC = "iot/auth/demo/control"
-LEGACY_FLASH = Path(__file__).resolve().parent / "legacy" / "flash.json"
-LEGACY_TOPICS = {"control": "iot/legacy/control", "challenge": "iot/legacy/challenge",
-                 "response": "iot/legacy/response", "result": "iot/legacy/result"}
 FIELDS = ("uid", "nonce", "timestamp", "hmac")
 
 # mqtt/server.py reject reasons, for the result banner.
@@ -112,14 +108,11 @@ class Net:
         self._resp_evt = threading.Event()
         self._results = 0
         self._rlock = threading.Lock()
-        self._legacy: dict[str, dict] = {}
-        self._legacy_evt = {"challenge": threading.Event(), "result": threading.Event()}
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
                                   client_id=f"attacker-{secrets.token_hex(2)}")
         self.client.on_message = self._on_message
         self.client.connect(ctx.broker, ctx.port, keepalive=30)
         self.client.subscribe("iot/auth/#", qos=1)
-        self.client.subscribe("iot/legacy/#", qos=1)
         self.client.loop_start()
         self.log(f"[*] connected to mqtt://{ctx.broker}:{ctx.port}, subscribed iot/auth/#")
 
@@ -134,11 +127,6 @@ class Net:
             return
         if not isinstance(payload, dict):
             return
-        for kind in ("challenge", "result"):
-            if message.topic == LEGACY_TOPICS[kind]:
-                self._legacy[kind] = payload
-                self._legacy_evt[kind].set()
-                return
         if message.topic == self.ctx.challenge_topic:
             self._chal = {"nonce": str(payload.get("nonce", "")),
                           "timestamp": str(payload.get("timestamp", ""))}
@@ -208,25 +196,6 @@ class Net:
             threading.Event().wait(0.1)
         with self._rlock:
             return self._results - before
-
-    def legacy_login(self, uid: str, key: bytes) -> bool:
-        """Authenticate to the server as the traditional device with a key read from its flash."""
-        for evt in self._legacy_evt.values():
-            evt.clear()
-        self.client.publish(LEGACY_TOPICS["control"], json.dumps({"cmd": "challenge"}), qos=1)
-        if not self._legacy_evt["challenge"].wait(5):
-            raise AttackError("no challenge from server (traditional device)")
-        chal = {k: str(self._legacy["challenge"].get(k, "")) for k in ("nonce", "timestamp")}
-        self.log(f"[+] challenge  nonce={short(chal['nonce'])}  ts={chal['timestamp']}")
-        tag = PUFAuthenticator().generate_response(key, uid, chal)
-        packet = {"uid": uid, **chal, "hmac": tag}
-        self.client.publish(LEGACY_TOPICS["response"], json.dumps(packet), qos=1)
-        self.log("[>] PUBLISH iot/legacy/response " + json.dumps({k: short(v) for k, v in packet.items()}))
-        if not self._legacy_evt["result"].wait(5):
-            raise AttackError("no answer from server (traditional device)")
-        ok = self._legacy["result"].get("status") == "ACCEPT"
-        self.log(f"[{'+' if ok else '-'}] server: {'ACCEPT' if ok else 'REJECT'}  (traditional device)")
-        return ok
 
     # -- crypto -------------------------------------------------------------------
     def hmac(self, key: bytes, challenge: dict) -> str:
@@ -319,33 +288,6 @@ def brute(net: Net, count: str = "300") -> dict:
     net.log(f"[-] {answered}/{count} answered, 0 accepted")
     net.log("[*] keyspace 2^128 ≈ 3.4e38; at 1e9 guesses/s ≈ 1.1e22 years")
     return {"ok": False, "conclusion": f"{count} 次全部被拒"}
-
-
-@attack("teardown", "拆機", "拆開設備讀出記憶體：傳統設備（金鑰存在 flash）vs 我們的設備")
-def teardown(net: Net) -> dict:
-    # 1. a traditional device: the key is written in its flash at the factory
-    net.log("[*] === 傳統設備：拆開、dump flash ===")
-    flash = json.loads(LEGACY_FLASH.read_text(encoding="utf-8"))
-    for k, v in flash.items():
-        if not k.startswith("_"):
-            net.log(f"    {k:13s} {v}")
-    key = bytes.fromhex(flash["auth_key_hex"])
-    net.log(f"[+] auth_key_hex found in flash -> impersonate {flash['device']}")
-    cloned = net.legacy_login(flash["device"], key)
-
-    # 2. our device: only the UID and public helper data are stored
-    net.log("[*] === 我們的設備：拆開、dump 儲存區 ===")
-    helper = _load(net.ctx.helper, net.uid)
-    for k, v in helper.items():
-        size = f"{len(v):,} values" if isinstance(v, list) else v
-        net.log(f"    {k:13s} {size}")
-    net.log("[-] no key stored on the device; try rebuilding it with the attacker's own chip")
-    key = net.reconstruct("other")
-    challenge = net.challenge()
-    v = net.send({"uid": net.uid, **challenge, "hmac": net.hmac(key, challenge)})
-    legacy = "傳統設備：金鑰被讀出，冒充成功" if cloned else "傳統設備：冒充失敗"
-    return {"ok": v.accepted, "gate": v.gate,
-            "conclusion": f"{legacy}｜我們的設備：{v.reason}", "legacy_cloned": cloned}
 
 
 @attack("clone", "複製設備", "偷走設備上的 helper data，配上攻擊者自己晶片的 SRAM 重建金鑰")

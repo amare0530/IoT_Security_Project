@@ -1,3 +1,2 @@
 numpy>=1.26
 paho-mqtt>=2.1
-segno>=1.5

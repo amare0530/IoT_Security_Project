@@ -111,12 +111,6 @@ footer{padding:0 1.2rem 1rem;color:var(--muted);font-size:.85rem;display:flex;ga
 footer button{font-size:.85rem;padding:.25rem .6rem}
 .modal{position:fixed;inset:0;background:rgba(10,14,20,.55);display:none;align-items:center;justify-content:center;padding:2rem;z-index:5}
 .modal.open{display:flex}
-.qrwrap{position:fixed;inset:0;background:rgba(10,14,20,.55);display:none;align-items:center;justify-content:center;z-index:6}
-.qrwrap.open{display:flex}
-.qrbox{background:#fff;border-radius:.8rem;padding:1.2rem 1.6rem;max-width:34rem;text-align:center}
-.qrbox h3{margin:0 0 .3rem}.qrbox p{margin:.3rem 0;font-size:.95rem}
-#qrSvg svg{width:min(60vh,18rem);height:auto}
-#qrUrls{font-size:1.05rem;font-weight:700;margin:.3rem 0;word-break:break-all}
 .modal .box{background:#fff;border-radius:.8rem;width:min(1200px,100%);height:min(85vh,900px);display:flex;flex-direction:column}
 .modal .head{display:flex;gap:.5rem;align-items:center;padding:.7rem 1rem;border-bottom:1px solid var(--line)}
 .modal .head h3{margin:0 1rem 0 0;font-size:1.05rem}
@@ -173,9 +167,6 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
 .result{flex:1;border-radius:.6rem;padding:.5rem .9rem;font-size:1.15rem;font-weight:800;background:#fff;border:1px solid var(--line);color:var(--faint)}
 .result.blocked{background:var(--greenbg);color:var(--green);border-color:transparent}
 .result.breached{background:var(--redbg);color:var(--red);border-color:transparent}
-.result.split{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;padding:0;border:0;background:none}
-.result .half{border-radius:.6rem;padding:.5rem .9rem}
-.result .half.bad{background:var(--redbg);color:var(--red)}.result .half.good{background:var(--greenbg);color:var(--green)}
 .result small{font-size:.9rem;font-weight:400;margin-left:.6rem}
 .keybox{display:none;gap:.5rem;align-items:center;background:#fff7e6;border:1px solid #f3d9a4;border-radius:.6rem;padding:.4rem .8rem}
 .keybox.show{display:flex}
@@ -234,7 +225,6 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
   <span class="data" id="data">連線中…</span>
   <span class="spacer"></span>
   <span class="timer" id="timer">00:00</span>
-  <button id="phoneBtn" hidden title="讓評審用自己的手機連進來">手機攻擊</button>
   <button id="autoBtn" title="自動一步一步往下播">自動播放：關</button>
   <button id="restartBtn" title="重新啟動三個程式，從頭開始">重新開始</button>
   <button id="quitBtn" title="停止三個程式並結束展示">結束</button>
@@ -398,16 +388,6 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
   </div>
 </div>
 
-<div class="qrwrap" id="qrwrap" role="dialog" aria-modal="true">
-  <div class="qrbox">
-    <h3>評審用手機掃這個 QR Code</h3>
-    <p>手機要和這台筆電在同一個 Wi-Fi（建議：筆電連組員手機的熱點，再把那支手機交給評審）。</p>
-    <div id="qrSvg"></div>
-    <div id="qrUrls" class="mono"></div>
-    <p class="muted">手機上會出現一把「門鎖」：只有真正的設備認證時會打開；評審可以在手機上重放、拆機、換晶片、亂輸密碼。</p>
-    <button id="qrClose">關閉</button>
-  </div>
-</div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="rawTitle">
   <div class="box">
     <div class="head">
@@ -663,18 +643,6 @@ async function loadRaw() {
   const pre = $("rawText"); const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
   pre.textContent = t || "（尚無輸出）"; if (atEnd) pre.scrollTop = pre.scrollHeight;
 }
-async function phoneInit() {
-  try {
-    const q = await (await fetch("/api/phone/qr")).json();
-    if (!q.lan) return;
-    $("phoneBtn").hidden = false;
-    $("qrSvg").innerHTML = q.svg || "";
-    $("qrUrls").innerHTML = q.urls.length ? q.urls.map(esc).join("<br>") : "找不到這台筆電的網路位址：請先連上 Wi-Fi 或熱點，再按重新整理";
-  } catch (e) {}
-}
-$("phoneBtn").onclick = () => { phoneInit(); $("qrwrap").classList.add("open"); };
-$("qrClose").onclick = () => $("qrwrap").classList.remove("open");
-phoneInit();
 $("rawBtn").onclick = () => { $("modal").classList.add("open"); loadRaw(); rawTimer = setInterval(loadRaw, 1000); };
 $("rawClose").onclick = () => { $("modal").classList.remove("open"); clearInterval(rawTimer); };
 document.querySelectorAll("[data-raw]").forEach(b => b.onclick = () => {
@@ -694,7 +662,7 @@ document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
 // ---------------- attack lab ----------------
 const LAB = {list: [], sel: null, runs: {}, running: null, pkts: 0};
 const GROUPS = [["recon", ["sniff"]], ["network", ["replay", "tamper", "forge", "reuse", "brute"]],
-                ["physical", ["teardown", "clone"]]];
+                ["physical", ["clone"]]];
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const clock = () => new Date().toTimeString().slice(0, 8);
 function highlight(code) {
@@ -754,13 +722,6 @@ function labRender() {
   if (r.result) {
     const ok = r.result.ok;
     res.className = "result " + (ok || r.result.error ? "breached" : "blocked");
-    if ("legacy_cloned" in r.result && !r.result.error) {
-      // teardown: two devices side by side
-      const [left, right] = r.result.conclusion.split("｜");
-      res.className = "result split";
-      res.innerHTML = `<span class="half ${r.result.legacy_cloned ? "bad" : "good"}">${r.result.legacy_cloned ? "被複製" : "擋下"}<small>${esc(left)}</small></span>` +
-        `<span class="half ${ok ? "bad" : "good"}">${ok ? "被複製" : "BLOCKED"}<small>${esc(right)}</small></span>`;
-    } else
     res.innerHTML = (r.result.error ? "ERROR" : ok ? "ACCEPT" : "BLOCKED") + `<small>${esc(r.result.conclusion)}</small>`;
   } else { res.className = "result"; res.textContent = LAB.running === LAB.sel ? "執行中…" : "選一個攻擊，按執行"; }
   $("labRun").disabled = !!LAB.running;

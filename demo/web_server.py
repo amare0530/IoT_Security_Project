@@ -13,13 +13,11 @@ work. Nothing listens beyond this computer.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import inspect
 import json
 import re
 import textwrap
 import queue
-import socket
 import sys
 import threading
 import time
@@ -38,10 +36,6 @@ from demo.chiplab import ChipLab  # noqa: E402
 from demo.launcher import ROLES, Show, find_bundle, parse_args as launcher_args  # noqa: E402
 
 PAGE = Path(__file__).resolve().parent / "web" / "index.html"
-PHONE_PAGE = Path(__file__).resolve().parent / "web" / "phone.html"
-# what a phone on the LAN may do (everything else answers only to this laptop)
-PHONE_GET = {"/phone", "/api/phone/state", "/favicon.ico"}
-PHONE_ACTIONS = {"replay": "replay", "guess": "forge", "teardown": "teardown", "clone": "clone"}
 MAX_HISTORY = 3000
 
 
@@ -61,9 +55,6 @@ class WebShow(Show):
         self._dec: dict | None = None
         self._dec_seq = 0
         self.lab_lock = threading.Lock()
-        self.phone = {"lock": None, "lab": None, "running": None, "sniffed": None}
-        self.lan = False
-        self.http_port = 8765
         self._pkt_lock = threading.Lock()
         self._pkt_window: list[float] = []
         self._pkt_dropped = 0
@@ -80,16 +71,6 @@ class WebShow(Show):
                 if len(self.history) > MAX_HISTORY:
                     del self.history[: len(self.history) - MAX_HISTORY]
             clients = list(self.clients)
-            if data["kind"] == "decision":
-                self.phone["lock"] = {"seq": data["seq"], "ok": data.get("gate") is None,
-                                      "reason": data.get("reason") or ""}
-            elif data["kind"] == "lab" and data.get("phase") in ("start", "done"):
-                if data["phase"] == "start":
-                    self.phone["running"] = data["id"]
-                else:
-                    self.phone["running"] = None
-                    self.phone["lab"] = {k: data.get(k) for k in
-                                         ("seq", "id", "ok", "conclusion", "error", "legacy_cloned")}
         for client in clients:
             client.put(data)
 
@@ -133,11 +114,6 @@ class WebShow(Show):
                 return
             self._pkt_window.append(now)
         text = payload.decode("utf-8", "replace")
-        if topic == "iot/auth/response" and client_id.startswith("puf-demo-device"):
-            try:
-                self.phone["sniffed"] = {k: str(v) for k, v in json.loads(text).items()}
-            except (ValueError, AttributeError):
-                pass
         self.broadcast({"kind": "pkt", "src": client_id, "topic": topic,
                         "size": len(payload), "payload": text[:220]})
 
@@ -267,13 +243,7 @@ def make_handler(show: WebShow, server_ref: dict, chiplab: ChipLab | None = None
             self._send(status, json.dumps(value, ensure_ascii=False).encode("utf-8"),
                        "application/json; charset=utf-8")
 
-        def _remote(self) -> bool:
-            return self.client_address[0] not in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
-
         def do_GET(self) -> None:
-            if self._remote() and urlparse(self.path).path not in PHONE_GET:
-                self._json({"error": "only the phone page is shared on the network"}, 403)
-                return
             url = urlparse(self.path)
             if url.path == "/":
                 self._send(200, page, "text/html; charset=utf-8")
@@ -281,17 +251,6 @@ def make_handler(show: WebShow, server_ref: dict, chiplab: ChipLab | None = None
                 self._events()
             elif url.path == "/api/chips":
                 self._json(chips.info())
-            elif url.path == "/phone":
-                body = PHONE_PAGE.read_bytes()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-            elif url.path == "/api/phone/state":
-                self._json(show.phone)
-            elif url.path == "/api/phone/qr":
-                self._json(phone_links(show))
             elif url.path == "/api/lab/list":
                 self._json(attacks.public_list())
             elif url.path == "/api/lab/code":
@@ -364,23 +323,6 @@ def make_handler(show: WebShow, server_ref: dict, chiplab: ChipLab | None = None
                 self._json({"error": "bad json"}, 400)
                 return
             path = urlparse(self.path).path
-            if self._remote() and path != "/api/phone/act":
-                self._json({"error": "only the phone page is shared on the network"}, 403)
-                return
-            if path == "/api/phone/act":
-                action = str(body.get("action", ""))
-                if action not in PHONE_ACTIONS:
-                    self._json({"error": "unknown action"}, 400)
-                    return
-                params = {}
-                if action == "guess":   # whatever the judge typed, sent as the signature
-                    text = str(body.get("text", ""))[:120] or "password"
-                    params = {"tag": hashlib.sha256(text.encode("utf-8")).hexdigest()}
-                if not show.run_lab(PHONE_ACTIONS[action], params):
-                    self._json({"error": "busy"}, 409)
-                    return
-                self._json({"ok": True})
-                return
             if path == "/api/next":
                 show.next_step()
             elif path == "/api/auto":
@@ -441,42 +383,11 @@ def make_handler(show: WebShow, server_ref: dict, chiplab: ChipLab | None = None
     return Handler
 
 
-def lan_addresses() -> list[str]:
-    """IPv4 addresses other devices on the same Wi-Fi can use to reach this laptop."""
-    found: list[str] = []
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-            probe.connect(("10.255.255.255", 1))     # no packet is sent; picks the outbound interface
-            found.append(probe.getsockname()[0])
-    except OSError:
-        pass
-    try:
-        found += socket.gethostbyname_ex(socket.gethostname())[2]
-    except OSError:
-        pass
-    return [ip for i, ip in enumerate(found) if not ip.startswith("127.") and ip not in found[:i]]
-
-
-def phone_links(show) -> dict:
-    port = show.http_port
-    if not show.lan:
-        return {"lan": False, "urls": []}
-    urls = [f"http://{ip}:{port}/phone" for ip in lan_addresses()]
-    svg = ""
-    if urls:
-        try:
-            import segno
-            svg = segno.make(urls[0], error="m").svg_inline(scale=6, border=2)
-        except ImportError:
-            svg = ""
-    return {"lan": True, "urls": urls, "svg": svg}
-
-
-def bind(handler, port: int, tries: int = 10, host: str = "127.0.0.1") -> ThreadingHTTPServer:
+def bind(handler, port: int, tries: int = 10) -> ThreadingHTTPServer:
     last: OSError | None = None
     for candidate in range(port, port + tries):
         try:
-            server = ThreadingHTTPServer((host, candidate), handler)
+            server = ThreadingHTTPServer(("127.0.0.1", candidate), handler)
             server.daemon_threads = True
             return server
         except OSError as exc:
@@ -510,9 +421,7 @@ def run_web(args: argparse.Namespace) -> int:
     show.broker_label = show.start_broker()
     print(f"  {show.broker_label}")
     server_ref: dict = {}
-    show.lan = args.lan
-    httpd = bind(make_handler(show, server_ref), args.http_port, host="0.0.0.0" if args.lan else "127.0.0.1")
-    show.http_port = httpd.server_address[1]
+    httpd = bind(make_handler(show, server_ref), args.http_port)
 
     def shutdown() -> None:
         show.stopping.set()
@@ -526,9 +435,6 @@ def run_web(args: argparse.Namespace) -> int:
     threading.Thread(target=show.autoplay, daemon=True).start()
     threading.Thread(target=show.flush_dropped, daemon=True).start()
     print(f"  網頁：{url}")
-    if args.lan:
-        for link in phone_links(show)["urls"]:
-            print(f"  手機（同一個 Wi-Fi）：{link}")
     print("  關閉這個視窗或在網頁按「結束」就會停止展示。")
     if not args.no_browser:
         threading.Timer(0.8, webbrowser.open, args=(url,)).start()
@@ -551,10 +457,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     extra = argparse.ArgumentParser(add_help=False)
     extra.add_argument("--http-port", type=int, default=8765)
     extra.add_argument("--no-browser", action="store_true")
-    extra.add_argument("--lan", action="store_true", help="let a phone on the same Wi-Fi open /phone")
     known, rest = extra.parse_known_args(argv)
     args = launcher_args(rest)
-    args.http_port, args.no_browser, args.lan = known.http_port, known.no_browser, known.lan
+    args.http_port, args.no_browser = known.http_port, known.no_browser
     return args
 
 
