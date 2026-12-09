@@ -224,7 +224,8 @@ class Hacker:
                 return
             value = self.ask("  新的值（Enter=隨機）> ").strip()
             packet = edit_packet(packet, field, value)
-        self.attack([packet], "偽造封包")
+        label = {"": "舊簽章", "hmac": "偽造簽章"}.get(field, f"竄改 {field}")
+        self.attack([packet], label)
 
     def flood(self, count: int) -> None:
         challenge = self.fresh_challenge()

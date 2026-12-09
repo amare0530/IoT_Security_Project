@@ -50,10 +50,13 @@ class Events:
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
-        for raw in self.response:
-            line = raw.decode("utf-8").strip()
-            if line.startswith("data: "):
-                self.items.append(json.loads(line[6:]))
+        try:
+            for raw in self.response:
+                line = raw.decode("utf-8").strip()
+                if line.startswith("data: "):
+                    self.items.append(json.loads(line[6:]))
+        except OSError:   # the server went away at the end of the test
+            pass
 
     def wait(self, predicate, timeout=25):
         deadline = time.monotonic() + timeout
@@ -99,7 +102,7 @@ def test_page_events_and_attacks_end_to_end(running):
     events.wait(lambda e: e.get("role") == "server" and e["kind"] == "decision"
                 and e["reason"] == "uid mismatch")
     crafted = events.wait(lambda e: e.get("role") == "hacker" and e["kind"] == "attack"
-                          and e["label"] == "偽造封包")
+                          and e["label"] == "竄改 uid")
     assert crafted["rejected"] == 1 and crafted["wins"] == 0
 
     _post(base, "/api/cmd", {"role": "device", "line": "x"})
