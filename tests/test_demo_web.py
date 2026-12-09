@@ -135,7 +135,7 @@ def test_attack_lab_end_to_end(running):
     events.wait(lambda e: e.get("role") == "server" and e["kind"] == "ready")
     with urllib.request.urlopen(base + "/api/lab/list", timeout=5) as response:
         ids = [a["id"] for a in json.loads(response.read())]
-    assert ids == ["sniff", "replay", "tamper", "forge", "reuse", "brute", "clone", "registry", "mykey"]
+    assert ids == ["sniff", "replay", "tamper", "forge", "reuse", "brute", "clone"]
     with urllib.request.urlopen(base + "/api/lab/code?id=clone", timeout=5) as response:
         code = json.loads(response.read())
     assert code["segments"][0]["code"].startswith("def clone")
@@ -153,16 +153,9 @@ def test_attack_lab_end_to_end(running):
     for aid in ("forge", "reuse"):
         assert "第 6 關" in run(aid)["conclusion"], aid
     assert run("brute", count="100")["ok"] is False
-    assert "第 6 關" in run("clone", chip="other")["conclusion"]
-    assert run("clone", chip="device")["ok"] is True          # the genuine chip passes
-    stolen = run("registry")
-    assert stolen["ok"] is True and len(stolen["key"]) == 32
-    assert run("mykey", key=stolen["key"])["ok"] is True
-    assert run("mykey", key="00" * 16)["ok"] is False
-    assert run("mykey", key="")["ok"] is False  # empty = random guess, still rejected
-
-    for bad in ({"id": "nope"}, {"id": "mykey", "params": {"key": "abc"}},
-                {"id": "clone", "params": {"chip": "mars"}}, {"id": "forge", "params": {"tag": "zz"}}):
+    assert "第 6 關" in run("clone")["conclusion"]           # another chip cannot rebuild K
+    for bad in ({"id": "nope"}, {"id": "registry"}, {"id": "mykey"},
+                {"id": "tamper", "params": {"field": "mars"}}, {"id": "forge", "params": {"tag": "zz"}}):
         with pytest.raises(urllib.error.HTTPError):
             _post(base, "/api/lab/run", bad)
     events.wait(lambda e: e["kind"] == "pkt" and e["topic"] == "iot/auth/response"

@@ -338,7 +338,6 @@ footer button{font-size:.85rem;padding:.25rem .6rem}
       </div>
       <div class="lab-foot">
         <div class="result" id="labResult">選一個攻擊，按執行</div>
-        <div class="keybox" id="keybox">K = <code id="kval"></code><button id="kcopy">拿這把去試</button></div>
       </div>
     </section>
   </div>
@@ -663,7 +662,7 @@ document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
 // ---------------- attack lab ----------------
 const LAB = {list: [], sel: null, runs: {}, running: null, pkts: 0};
 const GROUPS = [["recon", ["sniff"]], ["network", ["replay", "tamper", "forge", "reuse", "brute"]],
-                ["physical", ["clone"]], ["server", ["registry"]], ["you", ["mykey"]]];
+                ["physical", ["clone"]]];
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const clock = () => new Date().toTimeString().slice(0, 8);
 function highlight(code) {
@@ -725,8 +724,6 @@ function labRender() {
     res.className = "result " + (ok || r.result.error ? "breached" : "blocked");
     res.innerHTML = (r.result.error ? "ERROR" : ok ? "ACCEPT" : "BLOCKED") + `<small>${esc(r.result.conclusion)}</small>`;
   } else { res.className = "result"; res.textContent = LAB.running === LAB.sel ? "執行中…" : "選一個攻擊，按執行"; }
-  $("keybox").classList.toggle("show", !!(r.result && r.result.key));
-  if (r.result && r.result.key) $("kval").textContent = r.result.key;
   $("labRun").disabled = !!LAB.running;
   $("labRun").textContent = LAB.running ? "執行中…" : "執行 ▶";
 }
@@ -777,7 +774,6 @@ $("labRun").onclick = async () => {
 };
 $("labParams").onsubmit = ev => { ev.preventDefault(); $("labRun").click(); };
 $("labParams").oninput = () => $("labErr").textContent = "";
-$("kcopy").onclick = () => labSelect("mykey", {key: $("kval").textContent});
 
 // ---------------- chip lab ----------------
 const CHIP = {info: null, sel: 0, enrolled: null, authChip: 0, boot: null, busy: false, hist: [], n: 0, timer: null};

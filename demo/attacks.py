@@ -7,7 +7,6 @@ browser shows the source of the function it runs, from the `def` line on.
 
 from __future__ import annotations
 
-import csv
 import hashlib
 import hmac
 import json
@@ -217,15 +216,6 @@ class Net:
         self.log(f"[+] key fingerprint {fp(key)}")
         return key
 
-    def registry_key(self) -> bytes:
-        """Read K from the server's key registry."""
-        with Path(self.ctx.registry).open(newline="", encoding="utf-8") as handle:
-            for row in csv.DictReader(handle):
-                if row.get("uid") == self.uid:
-                    self.log(f"[+] {_rel(self.ctx.registry)}: {row['uid']},{row['key_hex']}")
-                    return bytes.fromhex(row["key_hex"])
-        raise AttackError("device not in registry")
-
 
 # ---------------------------------------------------------------------------
 ATTACKS: dict[str, dict] = {}
@@ -300,33 +290,9 @@ def brute(net: Net, count: str = "300") -> dict:
     return {"ok": False, "conclusion": f"{count} 次全部被拒"}
 
 
-@attack("clone", "複製設備", "拿設備的 helper data 配上一顆晶片的 SRAM 重建金鑰", [
-    {"name": "chip", "label": "用哪顆晶片", "type": "select",
-     "options": [["other", "別顆晶片"], ["device", "正牌晶片"]], "default": "other"},
-])
-def clone(net: Net, chip: str = "other") -> dict:
-    key = net.reconstruct(chip)
-    challenge = net.challenge()
-    return result(net.send({"uid": net.uid, **challenge, "hmac": net.hmac(key, challenge)}))
-
-
-@attack("registry", "攻破伺服器", "讀取伺服器登錄表裡的金鑰 K")
-def registry(net: Net) -> dict:
-    key = net.registry_key()
-    challenge = net.challenge()
-    v = net.send({"uid": net.uid, **challenge, "hmac": net.hmac(key, challenge)})
-    return result(v, key=key.hex())
-
-
-@attack("mykey", "猜金鑰", "輸入一把 128 位元金鑰去認證", [
-    {"name": "key", "label": "金鑰（32 個 hex，留空＝隨機猜）", "type": "text", "default": "",
-     "placeholder": "留空隨機猜；或先執行「攻破伺服器」拿 K"},
-])
-def mykey(net: Net, key: str = "") -> dict:
-    if not key:
-        key = secrets.token_hex(16)
-        net.log(f"[*] no key given, guessing a random one: {key}")
-    key = bytes.fromhex(key)
+@attack("clone", "複製設備", "偷走設備上的 helper data，配上攻擊者自己晶片的 SRAM 重建金鑰")
+def clone(net: Net) -> dict:
+    key = net.reconstruct("other")
     challenge = net.challenge()
     return result(net.send({"uid": net.uid, **challenge, "hmac": net.hmac(key, challenge)}))
 
@@ -344,10 +310,6 @@ def clean_params(aid: str, raw: dict) -> dict:
             allowed = [o[0] if isinstance(o, list) else o for o in p["options"]]
             if value not in allowed:
                 raise ValueError(f"{p['label']}：不接受「{value}」")
-        if aid == "mykey":
-            value = value.lower()
-            if value and (len(value) != 32 or any(c not in "0123456789abcdef" for c in value)):
-                raise ValueError(f"金鑰要剛好 32 個 0-9、a-f 字元（現在是 {len(value)} 個）；留空就隨機猜一把")
         if p["name"] == "tag" and value and any(c not in "0123456789abcdefABCDEF" for c in value):
             raise ValueError("簽章只能用 0-9、a-f")
         out[p["name"]] = value
