@@ -135,7 +135,7 @@ def test_attack_lab_end_to_end(running):
     events.wait(lambda e: e.get("role") == "server" and e["kind"] == "ready")
     with urllib.request.urlopen(base + "/api/lab/list", timeout=5) as response:
         ids = [a["id"] for a in json.loads(response.read())]
-    assert ids == ["sniff", "replay", "tamper", "forge", "reuse", "brute", "clone"]
+    assert ids == ["sniff", "replay", "tamper", "forge", "reuse", "brute", "teardown", "clone"]
     with urllib.request.urlopen(base + "/api/lab/code?id=clone", timeout=5) as response:
         code = json.loads(response.read())
     assert code["segments"][0]["code"].startswith("def clone")
@@ -154,6 +154,14 @@ def test_attack_lab_end_to_end(running):
         assert "第 6 關" in run(aid)["conclusion"], aid
     assert run("brute", count="100")["ok"] is False
     assert "第 6 關" in run("clone")["conclusion"]           # another chip cannot rebuild K
+    torn = run("teardown")                                  # key in flash vs no key on device
+    assert torn["legacy_cloned"] is True and torn["ok"] is False and "第 6 關" in torn["conclusion"]
+    last = max((e.get("seq", 0) for e in events.items), default=0)        # the phone's buttons
+    assert _post(base, "/api/phone/act", {"action": "guess", "text": "老師好"})[0] == 200
+    assert "第 6 關" in _lab_done(events, "forge", last)["conclusion"]
+    with urllib.request.urlopen(base + "/api/phone/state") as response:
+        phone = json.loads(response.read())
+    assert phone["lab"]["id"] == "forge" and phone["lock"]["ok"] is False
     for bad in ({"id": "nope"}, {"id": "registry"}, {"id": "mykey"},
                 {"id": "tamper", "params": {"field": "mars"}}, {"id": "forge", "params": {"tag": "zz"}}):
         with pytest.raises(urllib.error.HTTPError):

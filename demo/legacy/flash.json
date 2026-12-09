@@ -1,0 +1,8 @@
+{
+  "_note": "模擬的傳統 IoT 設備：出廠時把認證金鑰直接燒進 flash（對照組，不是本系統）",
+  "device": "LEGACY-SENSOR-01",
+  "firmware": "v1.2.0",
+  "wifi_ssid": "factory-iot",
+  "mqtt_topic": "iot/legacy/#",
+  "auth_key_hex": "cc1e6d4ca20944a0bb4c1776e1efbf09"
+}

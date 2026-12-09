@@ -34,6 +34,12 @@ from puf.key_provider import DEFAULT_KEY_REGISTRY, resolve_key_bytes
 CONTROL_TOPIC = "iot/auth/demo/control"
 WEAK_LOGIN_TOPIC = "iot/weak/login"
 WEAK_RESULT_TOPIC = "iot/weak/result"
+# second contrast case: a traditional device whose key sits in its flash
+LEGACY_FLASH = Path(__file__).resolve().parent / "legacy" / "flash.json"
+LEGACY_CONTROL_TOPIC = "iot/legacy/control"
+LEGACY_CHALLENGE_TOPIC = "iot/legacy/challenge"
+LEGACY_RESPONSE_TOPIC = "iot/legacy/response"
+LEGACY_RESULT_TOPIC = "iot/legacy/result"
 BUNDLE_REGISTRY = Path("demo_bundle/server/key_registry.csv")
 
 # Order follows classify_response in mqtt/server.py.
@@ -93,6 +99,11 @@ class DemoServer:
         self.pending: dict[str, dict[str, str]] = {}
         self.weak_pin = args.weak_pin or f"{secrets.randbelow(10000):04d}"
         self.weak_attempts = 0
+        self.legacy = None
+        if LEGACY_FLASH.exists():
+            flash = json.loads(LEGACY_FLASH.read_text(encoding="utf-8"))
+            self.legacy = {"uid": flash["device"], "key": bytes.fromhex(flash["auth_key_hex"]),
+                           "auth": PUFAuthenticator(), "pending": None}
         self.last_decision = 0.0
         self.burst = 0
         self.accepted = 0
@@ -107,6 +118,9 @@ class DemoServer:
         client.subscribe(self.args.response_topic, qos=1)
         client.subscribe(CONTROL_TOPIC, qos=1)
         client.subscribe(WEAK_LOGIN_TOPIC, qos=0)
+        if self.legacy:
+            client.subscribe(LEGACY_CONTROL_TOPIC, qos=1)
+            client.subscribe(LEGACY_RESPONSE_TOPIC, qos=1)
         ui.say(f"已連上 broker {self.args.broker}:{self.args.port}，等待設備", "dim")
 
     def on_message(self, client, userdata, message):
@@ -118,6 +132,10 @@ class DemoServer:
             self.publish_challenge()
         elif message.topic == WEAK_LOGIN_TOPIC:
             self.handle_weak_login(payload)
+        elif message.topic == LEGACY_CONTROL_TOPIC:
+            self.legacy_challenge()
+        elif message.topic == LEGACY_RESPONSE_TOPIC:
+            self.legacy_response(payload)
         else:
             self.handle_response(payload)
 
@@ -226,6 +244,28 @@ class DemoServer:
             self.weak_attempts = 0
         elif self.weak_attempts % 250 == 0:
             ui.say(f"\r  對照組：已擋下 {self.weak_attempts} 次錯誤密碼 ", "yellow", end="")
+
+    # -- contrast case: traditional device, key stored in flash --------------------
+    def legacy_challenge(self) -> None:
+        lg = self.legacy
+        payload = lg["auth"].generate_challenge()
+        lg["pending"] = dict(payload)
+        self.client.publish(LEGACY_CHALLENGE_TOPIC, json.dumps({"uid": lg["uid"], **payload}), qos=1)
+
+    def legacy_response(self, payload: object) -> None:
+        lg = self.legacy
+        ok, why = False, "invalid payload"
+        if isinstance(payload, dict) and payload.get("uid") == lg["uid"] and lg["pending"]:
+            challenge = {k: str(payload.get(k, "")) for k in ("nonce", "timestamp")}
+            if challenge == lg["pending"]:
+                ok, why = lg["auth"].verify_response(lg["key"], lg["uid"], challenge,
+                                                     str(payload.get("hmac", "")))
+                lg["pending"] = None
+            else:
+                why = "challenge mismatch"
+        self.client.publish(LEGACY_RESULT_TOPIC, json.dumps(
+            {"uid": lg["uid"], "status": "ACCEPT" if ok else "REJECT", "reason": why}), qos=1)
+        ui.say(f"  對照組（傳統設備）：{'放行' if ok else '拒絕'}  {why}", "yellow")
 
     def run(self) -> None:
         ui.rule("SERVER  判定邏輯 mqtt/server.py")

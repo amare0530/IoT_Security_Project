@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>SRAM-PUF 現場展示 · 手機</title>
+<style>
+:root{--ink:#111827;--muted:#5b6472;--line:#e3e6ea;--green:#15803d;--greenbg:#dcfce7;--red:#b91c1c;--redbg:#fee2e2;--blue:#1b57c9;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#f4f5f7}
+main{max-width:30rem;margin:0 auto;padding:.8rem}
+h1{font-size:1rem;margin:.2rem 0 .6rem;color:var(--muted);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:.8rem;padding:.8rem;margin-bottom:.7rem}
+.lock{text-align:center;padding:1.1rem .8rem;transition:background .3s}
+.lock .icon{font-size:3.4rem;line-height:1}
+.lock .big{font-size:1.45rem;font-weight:800;margin:.3rem 0 .1rem}
+.lock .sub{color:var(--muted);font-size:.9rem}
+.lock.open{background:var(--greenbg)}.lock.open .big{color:var(--green)}
+.lock.shut{background:var(--redbg)}.lock.shut .big{color:var(--red)}
+.lock.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+h2{font-size:.95rem;margin:0 0 .4rem}
+.pkt{font:13px var(--mono);display:grid;grid-template-columns:auto 1fr;gap:.1rem .6rem;word-break:break-all}
+.pkt dt{color:var(--muted)}.pkt dd{margin:0}
+.muted{color:var(--muted);font-size:.88rem}
+button{font:inherit;font-weight:700;width:100%;padding:.85rem;border-radius:.7rem;border:1px solid var(--line);background:#fff;margin:.25rem 0;color:var(--ink)}
+button.red{border-color:#f1b4b4;color:var(--red)}
+button:disabled{opacity:.45}
+.row{display:flex;gap:.5rem}.row input{flex:1;font:inherit;padding:.75rem;border-radius:.7rem;border:1px solid var(--line);min-width:0}
+.row button{width:auto;white-space:nowrap}
+.res{display:none;border-radius:.8rem;padding:.8rem;font-weight:800;font-size:1.1rem}
+.res small{display:block;font-weight:400;font-size:.9rem}
+.res.good{display:block;background:var(--greenbg);color:var(--green)}
+.res.bad{display:block;background:var(--redbg);color:var(--red)}
+.res.run{display:block;background:#eef3fd;color:var(--blue)}
+.off{display:none;background:#fff7e6;border:1px solid #f3d9a4;border-radius:.7rem;padding:.6rem;margin-bottom:.7rem;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>SRAM-PUF 物聯網設備認證 · 你的手機</h1>
+  <div class="off" id="off">和筆電的連線中斷了，正在重試…</div>
+
+  <section class="card lock" id="lock">
+    <div class="icon" id="lockIcon">🔒</div>
+    <div class="big" id="lockBig">門鎖：等待認證</div>
+    <div class="sub" id="lockSub">只有真正的設備能打開這把鎖。請組員在筆電按「開機認證」。</div>
+  </section>
+
+  <section class="card">
+    <h2>你是攻擊者，試試看打開這把鎖</h2>
+    <div class="row"><input id="text" placeholder="輸入任何密碼" maxlength="60"><button class="red" data-act="guess">送出</button></div>
+    <button class="red" data-act="replay">重放攔到的封包</button>
+    <button class="red" data-act="teardown">拆機：偷設備記憶體裡的金鑰</button>
+    <button class="red" data-act="clone">複製設備：換一顆晶片冒充</button>
+    <div class="res" id="res"></div>
+  </section>
+
+  <section class="card">
+    <h2>你攔到的封包（網路上能看到的全部）</h2>
+    <dl class="pkt" id="pkt"><dt>—</dt><dd class="muted">等設備認證一次就會出現</dd></dl>
+    <p class="muted" style="margin:.5rem 0 0">裡面只有設備編號、題目和簽章，沒有金鑰。</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const REASONS = {"uid mismatch": "不是登錄過的設備", "replay: nonce already used": "這個題目已經用過（防重放）",
+  "tag mismatch": "簽章不符", "challenge mismatch": "不是剛剛出的題目", "timestamp expired": "超過時限",
+  "missing pending challenge": "伺服器沒有出這題", "invalid challenge payload": "封包格式不對"};
+const NAMES = {replay: "重放", forge: "亂輸密碼", teardown: "拆機", clone: "換晶片冒充"};
+let lastLock = null, lastLab = null, running = null;
+
+function showLock(l) {
+  if (!l || (lastLock && l.seq === lastLock.seq)) return;
+  const first = lastLock === null; lastLock = l;
+  const box = $("lock");
+  if (l.ok) {
+    box.className = "card lock open"; $("lockIcon").textContent = "🔓";
+    $("lockBig").textContent = "已解鎖"; $("lockSub").textContent = "真正的設備通過認證（金鑰是開機時用 SRAM 現場重建的）";
+  } else {
+    box.className = "card lock shut" + (first ? "" : " shake"); $("lockIcon").textContent = "🔒";
+    $("lockBig").textContent = "打不開"; $("lockSub").textContent = "伺服器拒絕：" + (REASONS[l.reason] || l.reason);
+    if (!first && navigator.vibrate) navigator.vibrate(150);
+  }
+}
+function showLab(lab, run) {
+  const r = $("res");
+  if (run) { r.className = "res run"; r.innerHTML = `攻擊中：${NAMES[run] || run}…`; return; }
+  if (!lab || (lastLab && lab.seq === lastLab.seq)) return;
+  lastLab = lab;
+  if (lab.error) { r.className = "res bad"; r.innerHTML = `展示環境出了問題<small>${esc(lab.conclusion)}</small>`; return; }
+  if (lab.legacy_cloned !== undefined && lab.legacy_cloned !== null) {
+    const [a, b] = String(lab.conclusion).split("｜");
+    r.className = "res " + (lab.ok ? "bad" : "good");
+    r.innerHTML = `我們的設備：${lab.ok ? "被攻破" : "擋下了"}<small>${esc((b || "").replace(/^我們的設備：/, ""))}</small><small style="margin-top:.4rem;color:var(--red)">對照：${esc(a || "")}</small>`;
+    return;
+  }
+  r.className = "res " + (lab.ok ? "bad" : "good");
+  r.innerHTML = `${NAMES[lab.id] || lab.id}：${lab.ok ? "攻擊成功" : "擋下了"}<small>${esc(lab.conclusion)}</small>`;
+}
+function showPkt(p) {
+  if (!p) return;
+  $("pkt").innerHTML = ["uid", "nonce", "timestamp", "hmac"].map(k => `<dt>${k}</dt><dd>${esc(p[k] || "")}</dd>`).join("");
+}
+async function poll() {
+  try {
+    const s = await (await fetch("/api/phone/state", {cache: "no-store"})).json();
+    $("off").style.display = "none";
+    showLock(s.lock); showPkt(s.sniffed); running = s.running; showLab(s.lab, s.running);
+    document.querySelectorAll("[data-act]").forEach(b => b.disabled = !!s.running);
+  } catch (e) { $("off").style.display = "block"; }
+  setTimeout(poll, 700);
+}
+document.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => {
+  if (running) return;
+  const body = {action: b.dataset.act, text: $("text").value.trim()};
+  const res = await fetch("/api/phone/act", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (res.status === 409) { $("res").className = "res run"; $("res").textContent = "筆電那邊正在跑別的攻擊，等一下再按"; }
+  if (b.dataset.act === "guess") $("text").value = "";
+});
+poll();
+</script>
+</body>
+</html>
