@@ -3,6 +3,10 @@
 ## Chinese Title
 基於位元穩定度分析之輕量化 SRAM-PUF IoT 裝置認證系統
 
+## 第一次看這個專案
+
+先讀 `docs/PROJECT_GUIDE.md`（專案導讀，給組員也給 AI）。
+
 ## 口試現場展示
 
 Windows 上雙擊 `setup_demo.bat`（第一次），再雙擊 `start_demo.bat`。

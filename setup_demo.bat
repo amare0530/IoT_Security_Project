@@ -6,7 +6,7 @@ call :findpy || exit /b 1
 echo Using: %PY%
 %PY% --version
 echo.
-echo Installing the two packages the demo needs (numpy, paho-mqtt)...
+echo Installing the packages the demo needs (numpy, pandas, paho-mqtt)...
 %PY% -m pip install --disable-pip-version-check -r demo\requirements.txt
 if errorlevel 1 (
   echo.

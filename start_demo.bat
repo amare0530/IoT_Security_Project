@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 call :findpy || exit /b 1
-%PY% -c "import numpy, paho.mqtt.client" >nul 2>&1
+%PY% -c "import numpy, pandas, paho.mqtt.client" >nul 2>&1
 if errorlevel 1 (
   echo.
   echo [X] Packages are missing. Double-click setup_demo.bat first.
